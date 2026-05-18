@@ -1,1560 +1,2120 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Luxury Salon Národní — Prague 1</title>
-
-<!-- Tailwind CSS -->
-<script src="https://cdn.tailwindcss.com"></script>
-
-<!-- Google Fonts -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@200;300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
-
-<!-- Three.js r128 -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-<!-- GSAP + ScrollTrigger -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --rose:   #ffe4e1;
-    --blush:  #ffb6c1;
-    --deep:   #1a0a0e;
-    --dark:   #0d0608;
-    --gold:   #c9a96e;
-    --glass:  rgba(255,228,225,0.06);
-    --border: rgba(255,182,193,0.18);
-    --text:   #f5e6e8;
-    --muted:  rgba(245,230,232,0.55);
-  }
-
-  html { scroll-behavior: auto; }
-
-  html, body {
-    width: 100%;
-    overflow-x: hidden;
-    background: var(--dark);
-    color: var(--text);
-    font-family: 'Montserrat', sans-serif;
-  }
-
-  /* ── WebGL Canvas ── */
-  #webgl-canvas {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: 0;
-    pointer-events: none;
-  }
-
-  /* ── Particle Canvas ── */
-  #particle-canvas {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.8s ease;
-  }
-
-  /* ── Scroll Container ── */
-  #scroll-root {
-    position: relative;
-    z-index: 10;
-  }
-
-  /* ── Navbar ── */
-  #navbar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1.4rem 2.8rem;
-    background: rgba(13,6,8,0.55);
-    backdrop-filter: blur(18px) saturate(1.4);
-    border-bottom: 1px solid var(--border);
-    transition: padding 0.4s ease, background 0.4s ease;
-  }
-  #navbar.scrolled { padding: 0.9rem 2.8rem; background: rgba(13,6,8,0.82); }
-
-  .nav-logo {
-    font-family: 'Cormorant Garamond', serif;
-    font-weight: 300;
-    font-size: 1.15rem;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: var(--rose);
-    line-height: 1.2;
-  }
-  .nav-logo span { display: block; font-size: 0.62rem; letter-spacing: 0.5em; color: var(--gold); opacity: 0.85; }
-
-  .lang-switcher { display: flex; gap: 0.7rem; align-items: center; }
-  .lang-btn {
-    background: none;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    font-family: 'Montserrat', sans-serif;
-    font-size: 0.68rem;
-    letter-spacing: 0.18em;
-    padding: 0.38rem 0.75rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    text-transform: uppercase;
-  }
-  .lang-btn:hover, .lang-btn.active {
-    border-color: var(--blush);
-    color: var(--blush);
-    background: rgba(255,182,193,0.08);
-  }
-
-  /* ── Hero ── */
-  #hero {
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .hero-eyebrow {
-    font-size: 0.65rem;
-    letter-spacing: 0.5em;
-    text-transform: uppercase;
-    color: var(--gold);
-    opacity: 0.8;
-    margin-bottom: 1.8rem;
-    font-weight: 300;
-  }
-
-  .hero-title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: clamp(3.2rem, 8vw, 7.5rem);
-    font-weight: 300;
-    line-height: 1.0;
-    text-align: center;
-    letter-spacing: 0.04em;
-    color: var(--rose);
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  .hero-title em { font-style: italic; color: var(--blush); }
-
-  .hero-sub {
-    margin-top: 2rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.42em;
-    text-transform: uppercase;
-    color: var(--muted);
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  .hero-address {
-    margin-top: 1.2rem;
-    font-family: 'Cormorant Garamond', serif;
-    font-style: italic;
-    font-size: 1.05rem;
-    color: var(--gold);
-    opacity: 0;
-    letter-spacing: 0.06em;
-  }
-
-  .scroll-indicator {
-    position: absolute;
-    bottom: 2.4rem;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    opacity: 0.6;
-  }
-  .scroll-indicator span {
-    font-size: 0.58rem;
-    letter-spacing: 0.38em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .scroll-line {
-    width: 1px;
-    height: 48px;
-    background: linear-gradient(to bottom, var(--blush), transparent);
-    animation: scrollPulse 2s ease-in-out infinite;
-  }
-  @keyframes scrollPulse {
-    0%, 100% { opacity: 0.3; transform: scaleY(1); }
-    50% { opacity: 1; transform: scaleY(1.15); }
-  }
-
-  /* ── Section base ── */
-  .section {
-    position: relative;
-    z-index: 10;
-    padding: 8rem 4rem;
-  }
-
-  .section-label {
-    font-size: 0.6rem;
-    letter-spacing: 0.5em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1.2rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-  .section-label::before {
-    content: '';
-    display: inline-block;
-    width: 2.5rem;
-    height: 1px;
-    background: var(--gold);
-    opacity: 0.6;
-  }
-
-  .section-title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: clamp(2.6rem, 5vw, 4.8rem);
-    font-weight: 300;
-    line-height: 1.1;
-    color: var(--rose);
-  }
-  .section-title em { font-style: italic; color: var(--blush); }
-
-  /* ── Services / Bento ── */
-  #services {
-    min-height: 100vh;
-    padding: 8rem 4rem;
-    overflow: hidden;
-  }
-
-  #bento-container {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: auto auto;
-    gap: 1.2rem;
-    margin-top: 4rem;
-    will-change: transform;
-  }
-
-  .bento-card {
-    background: var(--glass);
-    border: 1px solid var(--border);
-    backdrop-filter: blur(14px);
-    padding: 2.6rem;
-    position: relative;
-    overflow: hidden;
-    cursor: pointer;
-    transition: border-color 0.4s ease;
-    transform-style: preserve-3d;
-    perspective: 800px;
-  }
-  .bento-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,182,193,0.06) 0%, transparent 60%);
-    pointer-events: none;
-  }
-  .bento-card:hover { border-color: rgba(255,182,193,0.45); }
-
-  .bento-card.large { grid-column: span 2; min-height: 340px; }
-  .bento-card.tall  { grid-row: span 2; }
-
-  .bento-number {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 4.5rem;
-    font-weight: 300;
-    color: var(--blush);
-    opacity: 0.18;
-    position: absolute;
-    top: 1rem; right: 1.5rem;
-    line-height: 1;
-  }
-
-  .bento-tag {
-    font-size: 0.58rem;
-    letter-spacing: 0.42em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1rem;
-  }
-
-  .bento-title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: clamp(1.5rem, 2.8vw, 2.4rem);
-    font-weight: 400;
-    color: var(--rose);
-    line-height: 1.15;
-    margin-bottom: 1.2rem;
-  }
-
-  .bento-desc {
-    font-size: 0.78rem;
-    line-height: 1.85;
-    color: var(--muted);
-    filter: blur(5px);
-    transition: filter 0.6s ease;
-    max-width: 34ch;
-  }
-  .bento-card:hover .bento-desc { filter: blur(0); }
-
-  .bento-price {
-    margin-top: 1.6rem;
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 1.5rem;
-    color: var(--gold);
-    font-style: italic;
-  }
-
-  .bento-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1.4rem;
-  }
-  .bento-pill {
-    font-size: 0.58rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    border: 1px solid var(--border);
-    padding: 0.28rem 0.75rem;
-    color: var(--muted);
-    transition: all 0.3s ease;
-  }
-  .bento-card:hover .bento-pill {
-    border-color: rgba(255,182,193,0.35);
-    color: var(--blush);
-  }
-
-  .bento-icon {
-    width: 42px;
-    height: 42px;
-    margin-bottom: 1.4rem;
-    opacity: 0.7;
-  }
-
-  /* ── Data pulse labels ── */
-  .data-pulse {
-    position: fixed;
-    font-size: 0.6rem;
-    letter-spacing: 0.35em;
-    text-transform: uppercase;
-    color: var(--blush);
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 5;
-    opacity: 0;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 500;
-    text-shadow: 0 0 8px rgba(255,182,193,0.8);
-  }
-
-  /* ── Specialists ── */
-  #specialists { background: transparent; }
-
-  .specialists-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.6rem;
-    margin-top: 4rem;
-  }
-
-  .specialist-card {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    background: var(--glass);
-    backdrop-filter: blur(10px);
-    padding: 2.4rem;
-    transition: border-color 0.4s ease;
-  }
-  .specialist-card:hover { border-color: rgba(255,182,193,0.4); }
-
-  .specialist-avatar {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #3d1c24, #1a0a0e);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 1.4rem;
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 2rem;
-    color: var(--blush);
-    opacity: 0.7;
-    filter: grayscale(1);
-    transition: filter 0.5s ease, opacity 0.5s ease;
-  }
-  .specialist-card:hover .specialist-avatar { filter: grayscale(0); opacity: 1; }
-
-  .specialist-name {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 1.4rem;
-    color: var(--rose);
-    margin-bottom: 0.3rem;
-  }
-
-  .specialist-role {
-    font-size: 0.62rem;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1rem;
-    opacity: 0.8;
-  }
-
-  .specialist-bio {
-    font-size: 0.76rem;
-    line-height: 1.8;
-    color: var(--muted);
-  }
-
-  .specialist-skills {
-    margin-top: 1.2rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-  .skill-chip {
-    font-size: 0.56rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    border: 1px solid var(--border);
-    padding: 0.22rem 0.6rem;
-    color: var(--muted);
-    transition: all 0.3s;
-  }
-  .specialist-card:hover .skill-chip { border-color: rgba(255,182,193,0.3); color: var(--blush); }
-
-  /* ── Map Section ── */
-  #map-section {
-    padding: 8rem 4rem;
-    background: transparent;
-  }
-
-  .map-wrapper {
-    margin-top: 3.5rem;
-    display: grid;
-    grid-template-columns: 1fr 1.6fr;
-    gap: 2.5rem;
-    align-items: start;
-  }
-
-  .map-info { display: flex; flex-direction: column; gap: 2rem; }
-
-  .map-info-block {
-    padding: 2rem;
-    background: var(--glass);
-    border: 1px solid var(--border);
-    backdrop-filter: blur(14px);
-  }
-
-  .info-label {
-    font-size: 0.58rem;
-    letter-spacing: 0.4em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 0.7rem;
-  }
-
-  .info-value {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 1.25rem;
-    color: var(--rose);
-    line-height: 1.5;
-  }
-
-  .info-sub {
-    font-size: 0.72rem;
-    color: var(--muted);
-    margin-top: 0.3rem;
-    line-height: 1.7;
-  }
-
-  .map-iframe-wrapper {
-    position: relative;
-    height: 460px;
-    border: 1px solid var(--border);
-    overflow: hidden;
-  }
-  .map-iframe-wrapper iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
-    filter: invert(0.92) hue-rotate(180deg) saturate(0.6) brightness(0.85);
-    opacity: 0.88;
-  }
-
-  /* ── Footer ── */
-  footer {
-    padding: 5rem 4rem 3rem;
-    border-top: 1px solid var(--border);
-    background: rgba(13,6,8,0.7);
-    backdrop-filter: blur(10px);
-  }
-
-  .footer-grid {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1fr;
-    gap: 3rem;
-    margin-bottom: 4rem;
-  }
-
-  .footer-brand-name {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 1.4rem;
-    font-weight: 300;
-    letter-spacing: 0.2em;
-    color: var(--rose);
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-  }
-
-  .footer-brand-desc {
-    font-size: 0.73rem;
-    line-height: 1.85;
-    color: var(--muted);
-    max-width: 28ch;
-  }
-
-  .footer-col-title {
-    font-size: 0.6rem;
-    letter-spacing: 0.4em;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 1.4rem;
-  }
-
-  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; }
-  .footer-links a {
-    font-size: 0.78rem;
-    color: var(--muted);
-    text-decoration: none;
-    transition: color 0.3s ease;
-    letter-spacing: 0.05em;
-  }
-  .footer-links a:hover { color: var(--blush); }
-
-  .footer-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 2.5rem;
-    border-top: 1px solid rgba(255,182,193,0.08);
-  }
-
-  .footer-copy {
-    font-size: 0.64rem;
-    letter-spacing: 0.18em;
-    color: var(--muted);
-  }
-
-  .footer-legal {
-    display: flex;
-    gap: 1.5rem;
-  }
-  .footer-legal a {
-    font-size: 0.64rem;
-    letter-spacing: 0.15em;
-    color: var(--muted);
-    text-decoration: none;
-    transition: color 0.3s;
-  }
-  .footer-legal a:hover { color: var(--blush); }
-
-  /* ── Divider ── */
-  .section-divider {
-    width: 100%;
-    height: 1px;
-    background: linear-gradient(to right, transparent, var(--border), transparent);
-    margin: 0 auto;
-  }
-
-  /* ── Reveal animations ── */
-  .reveal { opacity: 0; transform: translateY(30px); }
-
-  /* ── Intro overlay ── */
-  #intro-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: var(--dark);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
-  .intro-text {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: clamp(1.4rem, 4vw, 3.2rem);
-    font-weight: 300;
-    letter-spacing: 0.3em;
-    color: var(--rose);
-    text-align: center;
-    text-transform: uppercase;
-  }
-
-  /* Mobile adjustments */
-  @media (max-width: 768px) {
-    .section { padding: 5rem 1.5rem; }
-    #bento-container { grid-template-columns: 1fr; }
-    .bento-card.large { grid-column: span 1; }
-    .specialists-grid { grid-template-columns: 1fr; }
-    .map-wrapper { grid-template-columns: 1fr; }
-    .footer-grid { grid-template-columns: 1fr 1fr; }
-    #navbar { padding: 1rem 1.4rem; }
-    .nav-logo { font-size: 0.85rem; }
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURUM BEAUTY — Premium Hair, Nail & Cosmetology Clinic Prague</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --gold: #ffd700;
+      --gold-light: #ffe566;
+      --gold-dark: #b8860b;
+      --obsidian: #080808;
+      --deep: #0d0d0d;
+      --surface: #111111;
+      --surface2: #161616;
+      --text-primary: #f5f0e8;
+      --text-muted: #888880;
+      --glass-bg: rgba(255,215,0,0.04);
+      --glass-border: rgba(255,215,0,0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--obsidian);
+      color: var(--text-primary);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .content-layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Navbar */
+    #navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      padding: 18px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(8,8,8,0.6);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--glass-border);
+      transition: all 0.4s ease;
+    }
+
+    .logo-text {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      background: linear-gradient(135deg, #ffd700 0%, #ffe566 40%, #b8860b 70%, #ffd700 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-transform: uppercase;
+    }
+
+    .logo-sub {
+      font-size: 0.55rem;
+      letter-spacing: 0.4em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    .lang-switcher {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .lang-btn {
+      padding: 6px 14px;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    .lang-btn:hover, .lang-btn.active {
+      background: var(--gold);
+      color: #000;
+      border-color: var(--gold);
+    }
+
+    /* Sections */
+    section {
+      min-height: 100vh;
+      position: relative;
+    }
+
+    #hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 100vh;
+      padding: 120px 48px 80px;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.65rem;
+      letter-spacing: 0.5em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeUp 1.2s ease forwards 0.3s;
+    }
+
+    .hero-title {
+      font-size: clamp(3.5rem, 9vw, 8rem);
+      font-weight: 700;
+      line-height: 1.0;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffd700 0%, #ffe566 30%, #ffffff 50%, #ffd700 70%, #b8860b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 24px;
+      opacity: 0;
+      animation: fadeUp 1.2s ease forwards 0.6s;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.9rem, 2vw, 1.1rem);
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+      max-width: 500px;
+      margin: 0 auto 48px;
+      opacity: 0;
+      animation: fadeUp 1.2s ease forwards 0.9s;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 40px;
+      background: linear-gradient(135deg, #ffd700, #b8860b);
+      color: #000;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+      border: none;
+      cursor: pointer;
+      transition: all 0.4s ease;
+      opacity: 0;
+      animation: fadeUp 1.2s ease forwards 1.2s;
+      text-decoration: none;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 60px rgba(255,215,0,0.35);
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      animation: fadeUp 1.2s ease forwards 2s;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--gold), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+
+    .scroll-label {
+      font-size: 0.55rem;
+      letter-spacing: 0.4em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.4; transform: scaleY(1); }
+      50% { opacity: 1; transform: scaleY(1.2); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Particle canvas */
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Services */
+    #services {
+      min-height: 200vh;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .services-header {
+      padding: 120px 48px 80px;
+      text-align: center;
+    }
+
+    .section-eyebrow {
+      font-size: 0.65rem;
+      letter-spacing: 0.5em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #ffd700, #ffffff, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+    }
+
+    .section-desc {
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin: 0 auto;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    .bento-wrapper {
+      padding: 0 48px 120px;
+      will-change: transform;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: auto;
+      gap: 20px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .bento-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 40px 36px;
+      transition: transform 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease;
+      cursor: default;
+      will-change: transform;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bento-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .bento-card:hover::before { opacity: 1; }
+
+    .bento-card:hover {
+      box-shadow: 0 30px 80px rgba(255,215,0,0.1);
+      border-color: rgba(255,215,0,0.35);
+    }
+
+    .bento-card.large {
+      grid-column: span 2;
+    }
+
+    .bento-card.tall {
+      grid-row: span 2;
+    }
+
+    .card-number {
+      font-size: 0.6rem;
+      letter-spacing: 0.4em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 20px;
+      opacity: 0.7;
+    }
+
+    .card-icon {
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .card-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      line-height: 1.2;
+    }
+
+    .card-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      font-family: 'Helvetica Neue', sans-serif;
+      filter: blur(4px);
+      transition: filter 0.6s ease;
+    }
+
+    .bento-card:hover .card-desc {
+      filter: blur(0);
+    }
+
+    .card-price {
+      margin-top: 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      border: 1px solid var(--glass-border);
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .tag {
+      padding: 4px 12px;
+      background: rgba(255,215,0,0.08);
+      border: 1px solid rgba(255,215,0,0.2);
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    /* Data pulse labels */
+    .data-pulse {
+      position: fixed;
+      font-size: 0.55rem;
+      letter-spacing: 0.35em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', monospace;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      white-space: nowrap;
+      text-shadow: 0 0 12px rgba(255,215,0,0.8);
+    }
+
+    /* Specialists */
+    #specialists {
+      padding: 120px 48px;
+      background: var(--deep);
+    }
+
+    .specialists-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      max-width: 1280px;
+      margin: 60px auto 0;
+    }
+
+    .specialist-card {
+      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      overflow: hidden;
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .specialist-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 40px 80px rgba(255,215,0,0.12);
+    }
+
+    .specialist-avatar {
+      width: 100%;
+      height: 260px;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2a2a1a 50%, #1a1a0a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .specialist-avatar::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 30%, rgba(255,215,0,0.08) 0%, transparent 70%);
+    }
+
+    .avatar-initials {
+      font-size: 3.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffd700, #b8860b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      position: relative;
+      z-index: 1;
+    }
+
+    .avatar-ring {
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      border: 1px solid rgba(255,215,0,0.25);
+      border-radius: 50%;
+      animation: ringPulse 3s ease-in-out infinite;
+    }
+
+    .avatar-ring:nth-child(2) {
+      width: 130px;
+      height: 130px;
+      animation-delay: 0.8s;
+      opacity: 0.5;
+    }
+
+    @keyframes ringPulse {
+      0%, 100% { transform: scale(1); opacity: 0.3; }
+      50% { transform: scale(1.05); opacity: 0.7; }
+    }
+
+    .specialist-info {
+      padding: 28px 28px 32px;
+    }
+
+    .specialist-name {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .specialist-role {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 16px;
+    }
+
+    .specialist-bio {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 20px;
+    }
+
+    .specialist-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .skill-tag {
+      padding: 3px 10px;
+      background: rgba(255,215,0,0.06);
+      border: 1px solid rgba(255,215,0,0.15);
+      font-size: 0.58rem;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    /* About / Manifesto */
+    #about {
+      padding: 120px 48px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .manifesto-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .manifesto-text h2 {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 28px;
+      background: linear-gradient(135deg, #ffd700, #ffffff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .manifesto-text p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.9;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 20px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+
+    .stat-item {
+      padding: 28px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+    }
+
+    .stat-number {
+      font-size: 3rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffd700, #b8860b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    /* Map */
+    #location {
+      padding: 120px 48px;
+      background: var(--surface);
+    }
+
+    .location-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 60px;
+      max-width: 1280px;
+      margin: 60px auto 0;
+      align-items: start;
+    }
+
+    .location-info h3 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 24px;
+    }
+
+    .location-detail {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--glass-border);
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    .location-detail-icon {
+      font-size: 1.1rem;
+      color: var(--gold);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .location-detail-title {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .location-detail-value {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    .map-container {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+    }
+
+    .map-container::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,215,0,0.04) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .map-container iframe {
+      display: block;
+      width: 100%;
+      height: 420px;
+      border: 0;
+      filter: invert(90%) hue-rotate(180deg) saturate(0.4) brightness(0.7);
+    }
+
+    /* Footer */
+    #footer {
+      background: var(--obsidian);
+      border-top: 1px solid var(--glass-border);
+      padding: 80px 48px 40px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 60px;
+      max-width: 1280px;
+      margin: 0 auto 60px;
+    }
+
+    .footer-brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-family: 'Helvetica Neue', sans-serif;
+      line-height: 1.7;
+      margin-top: 16px;
+      max-width: 280px;
+    }
+
+    .footer-col h4 {
+      font-size: 0.65rem;
+      letter-spacing: 0.4em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 20px;
+    }
+
+    .footer-col ul {
+      list-style: none;
+    }
+
+    .footer-col ul li {
+      margin-bottom: 12px;
+    }
+
+    .footer-col ul li a {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-family: 'Helvetica Neue', sans-serif;
+      transition: color 0.3s ease;
+    }
+
+    .footer-col ul li a:hover {
+      color: var(--gold);
+    }
+
+    .footer-bottom {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 32px;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .footer-copy {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: 'Helvetica Neue', sans-serif;
+      letter-spacing: 0.1em;
+    }
+
+    .social-links {
+      display: flex;
+      gap: 16px;
+    }
+
+    .social-link {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      transition: all 0.3s ease;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+
+    .social-link:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(255,215,0,0.05);
+    }
+
+    /* Gold divider */
+    .gold-divider {
+      width: 60px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 0 auto 40px;
+    }
+
+    /* Wireframe overlay text */
+    #matrix-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Reveal animation classes */
+    .reveal-up {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .reveal-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Booking CTA strip */
+    .booking-strip {
+      background: linear-gradient(135deg, rgba(255,215,0,0.08) 0%, rgba(184,134,11,0.05) 100%);
+      border-top: 1px solid var(--glass-border);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 60px 48px;
+      text-align: center;
+    }
+
+    .booking-strip h3 {
+      font-size: clamp(1.5rem, 3vw, 2.5rem);
+      background: linear-gradient(135deg, #ffd700, #fff, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .booking-strip p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-family: 'Helvetica Neue', sans-serif;
+      margin-bottom: 32px;
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 900px) {
+      #navbar { padding: 16px 24px; }
+      .bento-grid { grid-template-columns: 1fr; }
+      .bento-card.large { grid-column: span 1; }
+      .specialists-grid { grid-template-columns: 1fr; }
+      .manifesto-layout { grid-template-columns: 1fr; gap: 40px; }
+      .location-layout { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
+      #hero { padding: 100px 24px 80px; }
+      #services .services-header, .bento-wrapper { padding-left: 24px; padding-right: 24px; }
+      #specialists, #about, #location, #footer { padding-left: 24px; padding-right: 24px; }
+    }
+  </style>
 </head>
 <body>
 
-<!-- ── Intro Overlay ── -->
-<div id="intro-overlay">
-  <div class="intro-text" id="intro-text">Luxury Salon Národní</div>
-</div>
+  <!-- WebGL Canvas Container -->
+  <div id="canvas-container"></div>
 
-<!-- ── WebGL Canvas ── -->
-<canvas id="webgl-canvas"></canvas>
+  <!-- Particle Canvas -->
+  <canvas id="particle-canvas"></canvas>
 
-<!-- ── Particle Canvas ── -->
-<canvas id="particle-canvas"></canvas>
+  <!-- Matrix Overlay -->
+  <canvas id="matrix-overlay"></canvas>
 
-<!-- ── Navbar ── -->
-<nav id="navbar">
-  <div class="nav-logo">
-    Luxury Salon Národní
-    <span>Prague 1 · Since 2008</span>
-  </div>
-  <div class="lang-switcher">
-    <button class="lang-btn active" data-lang="en">EN</button>
-    <button class="lang-btn" data-lang="cz">CZ</button>
-    <button class="lang-btn" data-lang="ru">RU</button>
-  </div>
-</nav>
+  <!-- Data Pulse Labels -->
+  <div class="data-pulse" id="pulse-1">GOLDEN HAIR</div>
+  <div class="data-pulse" id="pulse-2">GLOW SKIN</div>
+  <div class="data-pulse" id="pulse-3">NAIL ART</div>
+  <div class="data-pulse" id="pulse-4">AURUM BEAUTY</div>
+  <div class="data-pulse" id="pulse-5">PRAGUE · CZ</div>
 
-<!-- ── Scroll Root ── -->
-<div id="scroll-root">
-
-  <!-- ── Hero ── -->
-  <section id="hero">
-    <p class="hero-eyebrow" id="hero-eyebrow" data-i18n="hero_eyebrow">Prague 1 · Národní 19 · Premium Beauty Atelier</p>
-    <h1 class="hero-title" id="hero-title">
-      <span data-i18n="hero_line1">The Art of</span><br>
-      <em data-i18n="hero_line2">Luxury Beauty</em>
-    </h1>
-    <p class="hero-sub" id="hero-sub" data-i18n="hero_sub">Nail Architecture &amp; Refined Aesthetics</p>
-    <p class="hero-address" id="hero-address">Národní 949/19, Praha 1</p>
-    <div class="scroll-indicator">
-      <div class="scroll-line"></div>
-      <span data-i18n="scroll_hint">Scroll</span>
+  <!-- NAVBAR -->
+  <nav id="navbar">
+    <div>
+      <div class="logo-text">Aurum Beauty</div>
+      <div class="logo-sub">Premium Aesthetic Clinic · Prague</div>
     </div>
-  </section>
-
-  <!-- ── Services ── -->
-  <section id="services" class="section">
-    <div class="section-label" data-i18n="services_label">Our Services</div>
-    <h2 class="section-title reveal">
-      <span data-i18n="services_title1">Precision</span> <em data-i18n="services_title2">Crafted</em><br>
-      <span data-i18n="services_title3">for Excellence</span>
-    </h2>
-
-    <div id="bento-container">
-
-      <!-- Card 1 — large -->
-      <div class="bento-card large" data-tilt>
-        <span class="bento-number">01</span>
-        <svg class="bento-icon" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M21 4 L26 16 L39 16 L29 24 L33 37 L21 29 L9 37 L13 24 L3 16 L16 16 Z" stroke="#ffb6c1" stroke-width="1.2" fill="none" opacity="0.7"/>
-        </svg>
-        <div class="bento-tag" data-i18n="card1_tag">Nail Architecture</div>
-        <div class="bento-title" data-i18n="card1_title">Sculptural Nail<br>Art & Design</div>
-        <div class="bento-desc" data-i18n="card1_desc">Our master nail architects blend medical-grade precision with avant-garde artistry. From classical French elegance to bold 3D sculptural motifs — every nail is a miniature canvas curated by Prague's finest hands.</div>
-        <div class="bento-price" data-i18n="card1_price">from 1 890 CZK</div>
-        <div class="bento-tags">
-          <span class="bento-pill">Manicure</span>
-          <span class="bento-pill">Gel Art</span>
-          <span class="bento-pill">Sculpting</span>
-          <span class="bento-pill">3D Design</span>
-        </div>
-      </div>
-
-      <!-- Card 2 — tall -->
-      <div class="bento-card tall" data-tilt>
-        <span class="bento-number">02</span>
-        <svg class="bento-icon" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="21" cy="21" r="16" stroke="#c9a96e" stroke-width="1.2" opacity="0.7"/>
-          <circle cx="21" cy="21" r="8"  stroke="#ffb6c1" stroke-width="1"   opacity="0.5"/>
-          <circle cx="21" cy="21" r="3"  fill="#ffb6c1"   opacity="0.4"/>
-        </svg>
-        <div class="bento-tag" data-i18n="card2_tag">Premium Cosmetics</div>
-        <div class="bento-title" data-i18n="card2_title">Luxury Facial &amp; Skin Ritual</div>
-        <div class="bento-desc" data-i18n="card2_desc">Indulge in our bespoke skincare protocols — BABOR, La Mer, and Swiss cellular therapy combined with advanced dermaplaning, microcurrent sculpting, and 24K gold infusion masks for a luminous, ageless complexion.</div>
-        <div class="bento-price" data-i18n="card2_price">from 2 490 CZK</div>
-        <div class="bento-tags">
-          <span class="bento-pill">Dermaplaning</span>
-          <span class="bento-pill">Microcurrent</span>
-          <span class="bento-pill">Gold Mask</span>
-        </div>
-      </div>
-
-      <!-- Card 3 -->
-      <div class="bento-card" data-tilt>
-        <span class="bento-number">03</span>
-        <svg class="bento-icon" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M10 32 Q21 10 32 32" stroke="#ffb6c1" stroke-width="1.2" fill="none" opacity="0.7"/>
-          <path d="M14 32 Q21 16 28 32" stroke="#c9a96e" stroke-width="1" fill="none" opacity="0.5"/>
-        </svg>
-        <div class="bento-tag" data-i18n="card3_tag">Pedicure</div>
-        <div class="bento-title" data-i18n="card3_title">Ritual Foot &amp; Sole Therapy</div>
-        <div class="bento-desc" data-i18n="card3_desc">Medical pedicure elevated to a wellness ceremony. Spa thermal wraps, callus removal by certified specialists, and lacquer finishing with premium OPI and Gelish collections.</div>
-        <div class="bento-price" data-i18n="card3_price">from 1 290 CZK</div>
-        <div class="bento-tags">
-          <span class="bento-pill">Medical</span>
-          <span class="bento-pill">Spa</span>
-          <span class="bento-pill">Gelish</span>
-        </div>
-      </div>
-
-      <!-- Card 4 -->
-      <div class="bento-card" data-tilt>
-        <span class="bento-number">04</span>
-        <svg class="bento-icon" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="8" y="8" width="26" height="26" rx="4" stroke="#ffb6c1" stroke-width="1.2" fill="none" opacity="0.6"/>
-          <path d="M14 21 L20 27 L28 15" stroke="#c9a96e" stroke-width="1.4" fill="none" opacity="0.8"/>
-        </svg>
-        <div class="bento-tag" data-i18n="card4_tag">Massages</div>
-        <div class="bento-title" data-i18n="card4_title">Luxury Body &amp; Relaxation Massage</div>
-        <div class="bento-desc" data-i18n="card4_desc">Swedish, deep-tissue, hot-stone, and signature Prague aromatic rituals tailored to your body's needs. Our therapists hold certifications in European and Eastern wellness traditions.</div>
-        <div class="bento-price" data-i18n="card4_price">from 1 690 CZK</div>
-        <div class="bento-tags">
-          <span class="bento-pill">Swedish</span>
-          <span class="bento-pill">Hot Stone</span>
-          <span class="bento-pill">Aromatic</span>
-        </div>
-      </div>
-
-      <!-- Card 5 — large -->
-      <div class="bento-card large" data-tilt>
-        <span class="bento-number">05</span>
-        <div class="bento-tag" data-i18n="card5_tag">Exclusive Packages</div>
-        <div class="bento-title" data-i18n="card5_title">The Praha Prestige Full-Day Ritual</div>
-        <div class="bento-desc" data-i18n="card5_desc">Our signature full-day beauty immersion: morning facial ritual, chef-curated lunch break, afternoon nail architecture session, evening massage &amp; finishing. The complete luxury experience of Národní 19.</div>
-        <div class="bento-price" data-i18n="card5_price">from 8 900 CZK</div>
-        <div class="bento-tags">
-          <span class="bento-pill">Full Day</span>
-          <span class="bento-pill">All Inclusive</span>
-          <span class="bento-pill">Bespoke</span>
-          <span class="bento-pill">VIP</span>
-        </div>
-      </div>
-
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" onclick="setLang('cz')">CZ</button>
+      <button class="lang-btn" onclick="setLang('ru')">RU</button>
     </div>
-  </section>
+  </nav>
 
-  <div class="section-divider"></div>
+  <!-- CONTENT LAYER -->
+  <div class="content-layer">
 
-  <!-- ── Specialists ── -->
-  <section id="specialists" class="section">
-    <div class="section-label" data-i18n="spec_label">Our Team</div>
-    <h2 class="section-title reveal">
-      <em data-i18n="spec_title1">Master</em> <span data-i18n="spec_title2">Specialists</span>
-    </h2>
-    <div class="specialists-grid">
+    <!-- HERO -->
+    <section id="hero">
+      <div class="hero-eyebrow" data-i18n="hero_eyebrow">Premium Hair · Nail · Cosmetology · Prague</div>
+      <h1 class="hero-title" data-i18n="hero_title">AURUM<br/>BEAUTY</h1>
+      <p class="hero-subtitle" data-i18n="hero_sub">Where luxury aesthetics meet artisan precision</p>
+      <a href="#services" class="cta-btn" data-i18n="hero_cta">
+        Discover Our World
+        <span>→</span>
+      </a>
+      <div class="scroll-indicator">
+        <div class="scroll-line"></div>
+        <div class="scroll-label" data-i18n="scroll">Scroll</div>
+      </div>
+    </section>
 
-      <div class="specialist-card reveal">
-        <div class="specialist-avatar">A</div>
-        <div class="specialist-name">Anežka Nováková</div>
-        <div class="specialist-role" data-i18n="spec1_role">Head Nail Architect · 14 years</div>
-        <div class="specialist-bio" data-i18n="spec1_bio">International finalist at the Nailympia Championships, London. Anežka fuses Czech artisanal tradition with contemporary nail sculpture techniques, creating wearable miniature art.</div>
-        <div class="specialist-skills">
-          <span class="skill-chip">3D Art</span>
-          <span class="skill-chip">Acrygel</span>
-          <span class="skill-chip">Airbrush</span>
-          <span class="skill-chip">Correction</span>
-        </div>
+    <!-- SERVICES -->
+    <section id="services">
+      <div class="services-header reveal-up">
+        <div class="section-eyebrow" data-i18n="services_eyebrow">Our Craft</div>
+        <h2 class="section-title" data-i18n="services_title">Luxury Services</h2>
+        <div class="gold-divider"></div>
+        <p class="section-desc" data-i18n="services_desc">Each treatment is an architectural act of beauty, crafted to the individual geometry of your style.</p>
       </div>
 
-      <div class="specialist-card reveal">
-        <div class="specialist-avatar">M</div>
-        <div class="specialist-name">Martina Horáčková</div>
-        <div class="specialist-role" data-i18n="spec2_role">Senior Aesthetician · 11 years</div>
-        <div class="specialist-bio" data-i18n="spec2_bio">Certified BABOR and Swiss Cellulite Academy specialist. Martina's microcurrent sculpting protocols have earned acclaim among Prague's most demanding clientele.</div>
-        <div class="specialist-skills">
-          <span class="skill-chip">BABOR</span>
-          <span class="skill-chip">Microcurrent</span>
-          <span class="skill-chip">RF Lifting</span>
-          <span class="skill-chip">Dermaplaning</span>
+      <div class="bento-wrapper" id="bento-wrapper">
+        <div class="bento-grid" id="bento-grid">
+
+          <!-- Card 1: Hair - Large -->
+          <div class="bento-card large" data-tilt>
+            <div class="card-number">01 — Hair Architecture</div>
+            <span class="card-icon">✦</span>
+            <h3 class="card-title" data-i18n="card1_title">Premium Hair & Color Art</h3>
+            <p class="card-desc" data-i18n="card1_desc">Our master colorists wield light and pigment like Renaissance painters. From luminous Balayage cascades and precision Babylights to transformative Keratin Reconstruction and bespoke cuts sculpted to your bone structure — every session is a curated aesthetic journey. We use only OLAPLEX, Schwarzkopf Professional, and L'Oréal Professionnel formulas.</p>
+            <div class="card-tags">
+              <span class="tag">Balayage</span>
+              <span class="tag">Keratin</span>
+              <span class="tag">Precision Cut</span>
+              <span class="tag">OLAPLEX</span>
+            </div>
+            <div class="card-price">From 1,800 CZK</div>
+          </div>
+
+          <!-- Card 2: Nail - Tall -->
+          <div class="bento-card tall" data-tilt>
+            <div class="card-number">02 — Nail Architecture</div>
+            <span class="card-icon">◆</span>
+            <h3 class="card-title" data-i18n="card2_title">Luxury Nail Architecture</h3>
+            <p class="card-desc" data-i18n="card2_desc">Nail art elevated to wearable sculpture. Our certified nail architects construct flawless extensions, gel systems, and hand-painted couture designs that endure. Every application respects nail integrity while delivering runway-level aesthetics. Featuring CND Shellac, OPI GelColor, and custom 3D art.</p>
+            <div class="card-tags">
+              <span class="tag">Gel Systems</span>
+              <span class="tag">3D Art</span>
+              <span class="tag">Shellac</span>
+            </div>
+            <div class="card-price">From 850 CZK</div>
+          </div>
+
+          <!-- Card 3: Cosmetology -->
+          <div class="bento-card" data-tilt>
+            <div class="card-number">03 — Cosmetology</div>
+            <span class="card-icon">❋</span>
+            <h3 class="card-title" data-i18n="card3_title">Advanced Facial Cosmetology</h3>
+            <p class="card-desc" data-i18n="card3_desc">Clinical-grade facials combining biorevitalization, microdermabrasion, RF lifting, and LED therapy. Science-backed protocols tailored to your skin's unique blueprint.</p>
+            <div class="card-tags">
+              <span class="tag">RF Lifting</span>
+              <span class="tag">LED Therapy</span>
+            </div>
+            <div class="card-price">From 2,400 CZK</div>
+          </div>
+
+          <!-- Card 4: Brows & Lashes -->
+          <div class="bento-card" data-tilt>
+            <div class="card-number">04 — Brow & Lash Design</div>
+            <span class="card-icon">◇</span>
+            <h3 class="card-title" data-i18n="card4_title">Brow & Lash Architecture</h3>
+            <p class="card-desc" data-i18n="card4_desc">Precision microblading, Ombre powder brows, and lash lifts designed to frame your face with mathematical beauty. From featherweight natural fills to dramatic volume sets.</p>
+            <div class="card-tags">
+              <span class="tag">Microblading</span>
+              <span class="tag">Lash Lift</span>
+            </div>
+            <div class="card-price">From 3,200 CZK</div>
+          </div>
+
+          <!-- Card 5: Body -->
+          <div class="bento-card" data-tilt>
+            <div class="card-number">05 — Body Rituals</div>
+            <span class="card-icon">✧</span>
+            <h3 class="card-title" data-i18n="card5_title">Luxury Body Rituals</h3>
+            <p class="card-desc" data-i18n="card5_desc">Indulge in gold-infused body wraps, lymphatic drainage massage, and deep tissue sculpting treatments. A full sensorial journey from head to toe.</p>
+            <div class="card-tags">
+              <span class="tag">Gold Wrap</span>
+              <span class="tag">Sculpting</span>
+            </div>
+            <div class="card-price">From 1,600 CZK</div>
+          </div>
+
+          <!-- Card 6: Packages - Large -->
+          <div class="bento-card large" data-tilt>
+            <div class="card-number">06 — Signature Packages</div>
+            <span class="card-icon">♛</span>
+            <h3 class="card-title" data-i18n="card6_title">Aurum Signature Experience</h3>
+            <p class="card-desc" data-i18n="card6_desc">The ultimate head-to-toe transformation package. Curated luxury combining full-day hair color transformation, signature facial treatment, luxury manicure & pedicure, brow design, and a personal stylist consultation. Includes welcome champagne, robe, and a bespoke take-home care kit. Limited availability — by appointment only.</p>
+            <div class="card-tags">
+              <span class="tag">Full Day</span>
+              <span class="tag">Exclusive</span>
+              <span class="tag">Champagne</span>
+              <span class="tag">Stylist</span>
+            </div>
+            <div class="card-price">Packages from 8,500 CZK</div>
+          </div>
+
         </div>
       </div>
+    </section>
 
-      <div class="specialist-card reveal">
-        <div class="specialist-avatar">K</div>
-        <div class="specialist-name">Klára Svobodová</div>
-        <div class="specialist-role" data-i18n="spec3_role">Wellness Therapist · 9 years</div>
-        <div class="specialist-bio" data-i18n="spec3_bio">Trained at the Thai Massage Institute in Chiang Mai and the Vienna Wellness Academy. Klára's intuitive approach to bodywork restores equilibrium at the deepest level.</div>
-        <div class="specialist-skills">
-          <span class="skill-chip">Swedish</span>
-          <span class="skill-chip">Thai</span>
-          <span class="skill-chip">Aromatherapy</span>
-          <span class="skill-chip">Hot Stone</span>
+    <!-- ABOUT / MANIFESTO -->
+    <section id="about">
+      <div class="manifesto-layout">
+        <div class="manifesto-text reveal-up">
+          <div class="section-eyebrow" data-i18n="about_eyebrow">Our Philosophy</div>
+          <h2 data-i18n="about_title">Beauty as a<br/>Discipline of<br/>Excellence</h2>
+          <p data-i18n="about_p1">At AURUM BEAUTY, we reject the concept of beauty as mere appearance. We pursue it as an intellectual and artistic discipline — each treatment conceived as a work of applied aesthetics, executed with surgical precision and deep human understanding.</p>
+          <p data-i18n="about_p2">Located in the heart of Prague's historic Smíchov district on Štefánikova street, our clinic is a sanctuary of transformation for those who demand nothing but extraordinary results.</p>
+          <a href="#location" class="cta-btn" style="margin-top: 16px;" data-i18n="about_cta">Visit Our Prague Atelier →</a>
+        </div>
+        <div class="stats-grid reveal-up">
+          <div class="stat-item">
+            <div class="stat-number">12+</div>
+            <div class="stat-label" data-i18n="stat1">Years of Mastery</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">4,800+</div>
+            <div class="stat-label" data-i18n="stat2">Transformations</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">18</div>
+            <div class="stat-label" data-i18n="stat3">Expert Specialists</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">98%</div>
+            <div class="stat-label" data-i18n="stat4">Client Return Rate</div>
+          </div>
         </div>
       </div>
+    </section>
 
+    <!-- SPECIALISTS -->
+    <section id="specialists">
+      <div style="max-width:1280px; margin:0 auto;">
+        <div class="section-eyebrow reveal-up" data-i18n="spec_eyebrow" style="text-align:center;">The Artisans</div>
+        <h2 class="section-title reveal-up" style="text-align:center;" data-i18n="spec_title">Our Master Specialists</h2>
+        <div class="gold-divider"></div>
+        <p class="section-desc reveal-up" style="text-align:center;margin:0 auto 0;" data-i18n="spec_desc">Each specialist holds international certifications and brings a distinct artistic perspective to every client interaction.</p>
+
+        <div class="specialists-grid">
+
+          <div class="specialist-card reveal-up">
+            <div class="specialist-avatar">
+              <div class="avatar-ring"></div>
+              <div class="avatar-ring"></div>
+              <div class="avatar-initials">EK</div>
+            </div>
+            <div class="specialist-info">
+              <div class="specialist-name">Elena Kovářová</div>
+              <div class="specialist-role" data-i18n="spec1_role">Master Colorist & Hair Architect</div>
+              <p class="specialist-bio" data-i18n="spec1_bio">With 14 years of transformative experience spanning Prague, Milan, and Paris, Elena is the architect of colour at AURUM BEAUTY. Certified in advanced Balayage by L'Oréal Paris Academy and a multi-award winner at Czech Beauty Championships, she approaches every head of hair as a unique canvas requiring its own light-and-shadow composition.</p>
+              <div class="specialist-skills">
+                <span class="skill-tag">Balayage</span>
+                <span class="skill-tag">Keratin</span>
+                <span class="skill-tag">OLAPLEX</span>
+                <span class="skill-tag">Color Theory</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="specialist-card reveal-up">
+            <div class="specialist-avatar">
+              <div class="avatar-ring"></div>
+              <div class="avatar-ring"></div>
+              <div class="avatar-initials">MV</div>
+            </div>
+            <div class="specialist-info">
+              <div class="specialist-name">Markéta Vlčková</div>
+              <div class="specialist-role" data-i18n="spec2_role">Senior Cosmetologist & Skin Therapist</div>
+              <p class="specialist-bio" data-i18n="spec2_bio">A clinical cosmetology graduate from Charles University's medical aesthetics programme, Markéta specialises in advanced skin science. Her bespoke protocol-driven approach to facial treatments integrates biorevitalization, RF technology, and bespoke serum formulations. Over 2,100 transformations to her name, each result documented and refined with scientific rigour.</p>
+              <div class="specialist-skills">
+                <span class="skill-tag">RF Lifting</span>
+                <span class="skill-tag">Biorevitalization</span>
+                <span class="skill-tag">LED</span>
+                <span class="skill-tag">Peels</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="specialist-card reveal-up">
+            <div class="specialist-avatar">
+              <div class="avatar-ring"></div>
+              <div class="avatar-ring"></div>
+              <div class="avatar-initials">AP</div>
+            </div>
+            <div class="specialist-info">
+              <div class="specialist-name">Anastasia Procházková</div>
+              <div class="specialist-role" data-i18n="spec3_role">Nail Architecture Director</div>
+              <p class="specialist-bio" data-i18n="spec3_bio">Born in Kyiv, trained in Tokyo's nail art capital Namba, and now defining nail aesthetics in Prague, Anastasia brings a cross-cultural mastery of gel systems, acrylic architecture, and hand-painted micro-art. Her 3D nail sculptures have been featured in Czech Vogue and Harper's Bazaar CZ. She leads a team of 5 junior nail architects at AURUM.</p>
+              <div class="specialist-skills">
+                <span class="skill-tag">3D Nail Art</span>
+                <span class="skill-tag">Gel Systems</span>
+                <span class="skill-tag">CND Shellac</span>
+                <span class="skill-tag">Sculpting</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="specialist-card reveal-up">
+            <div class="specialist-avatar">
+              <div class="avatar-ring"></div>
+              <div class="avatar-ring"></div>
+              <div class="avatar-initials">JN</div>
+            </div>
+            <div class="specialist-info">
+              <div class="specialist-name">Jana Nováková</div>
+              <div class="specialist-role" data-i18n="spec4_role">Brow & Lash Master Artist</div>
+              <p class="specialist-bio" data-i18n="spec4_bio">Jana's philosophy: the brow is the architecture of the face. Trained in microblading by PhiBrows International Academy and lash design by NovaLash USA, she uses golden ratio geometry to craft brows that frame and redefine facial harmony. Her waiting list spans three months — an attestation to her precision and artistry.</p>
+              <div class="specialist-skills">
+                <span class="skill-tag">Microblading</span>
+                <span class="skill-tag">Ombré Brows</span>
+                <span class="skill-tag">Lash Lift</span>
+                <span class="skill-tag">Volume Lashes</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="specialist-card reveal-up">
+            <div class="specialist-avatar">
+              <div class="avatar-ring"></div>
+              <div class="avatar-ring"></div>
+              <div class="avatar-initials">TS</div>
+            </div>
+            <div class="specialist-info">
+              <div class="specialist-name">Tomáš Sedláček</div>
+              <div class="specialist-role" data-i18n="spec5_role">Men's Grooming & Style Director</div>
+              <p class="specialist-bio" data-i18n="spec5_bio">Tomáš brings a contemporary masculine precision to AURUM BEAUTY's repertoire. His expertise spans bespoke cuts, beard architecture, scalp treatments, and men's hair colour. With a background in London's Mayfair barbering scene and Prague's fashion weeks, he defines a new standard for Czech men's grooming luxury.</p>
+              <div class="specialist-skills">
+                <span class="skill-tag">Precision Cut</span>
+                <span class="skill-tag">Beard Design</span>
+                <span class="skill-tag">Scalp Care</span>
+                <span class="skill-tag">Men's Color</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="specialist-card reveal-up">
+            <div class="specialist-avatar">
+              <div class="avatar-ring"></div>
+              <div class="avatar-ring"></div>
+              <div class="avatar-initials">LB</div>
+            </div>
+            <div class="specialist-info">
+              <div class="specialist-name">Lucia Blahová</div>
+              <div class="specialist-role" data-i18n="spec6_role">Body Ritual & Wellness Specialist</div>
+              <p class="specialist-bio" data-i18n="spec6_bio">Lucia orchestrates AURUM's body treatment division, specialising in lymphatic sculpting, gold-infused body wraps, and holistic wellness rituals. Certified in Kobido facial massage and Endermologie, she bridges the therapeutic and the luxurious. Her treatments are consistently rated as "transformative" by AURUM's most discerning clientele.</p>
+              <div class="specialist-skills">
+                <span class="skill-tag">Lymphatic Drainage</span>
+                <span class="skill-tag">Gold Wraps</span>
+                <span class="skill-tag">Kobido</span>
+                <span class="skill-tag">Endermologie</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- BOOKING STRIP -->
+    <div class="booking-strip reveal-up">
+      <div class="section-eyebrow" data-i18n="booking_eyebrow">Reserve Your Transformation</div>
+      <h3 data-i18n="booking_title">Book Your Aurum Experience</h3>
+      <p data-i18n="booking_desc">Complimentary consultation with every first booking. Limited availability.</p>
+      <a href="tel:+420XXXXXXX" class="cta-btn" data-i18n="booking_cta">Book an Appointment →</a>
     </div>
-  </section>
 
-  <div class="section-divider"></div>
-
-  <!-- ── Map ── -->
-  <section id="map-section">
-    <div class="section-label" data-i18n="map_label">Find Us</div>
-    <h2 class="section-title reveal" data-i18n="map_title">Národní 19, <em>Praha 1</em></h2>
-    <div class="map-wrapper">
-      <div class="map-info">
-        <div class="map-info-block reveal">
-          <div class="info-label" data-i18n="addr_label">Address</div>
-          <div class="info-value">Národní 949/19</div>
-          <div class="info-sub">110 00 Praha 1 — Nové Město<br>Czech Republic</div>
+    <!-- LOCATION / MAP -->
+    <section id="location">
+      <div style="max-width:1280px; margin: 0 auto;">
+        <div style="text-align:center;">
+          <div class="section-eyebrow reveal-up" data-i18n="loc_eyebrow">Find Us</div>
+          <h2 class="section-title reveal-up" data-i18n="loc_title">Our Prague Atelier</h2>
+          <div class="gold-divider"></div>
         </div>
-        <div class="map-info-block reveal">
-          <div class="info-label" data-i18n="hours_label">Opening Hours</div>
-          <div class="info-value" data-i18n="hours_value">Monday – Saturday</div>
-          <div class="info-sub">09:00 – 20:00<br><span data-i18n="sunday">Sunday: 10:00 – 18:00</span></div>
+
+        <div class="location-layout">
+          <div class="location-info reveal-up">
+            <h3 data-i18n="loc_address_title">Štefánikova 249/28<br/>Praha 5 — Smíchov</h3>
+
+            <div class="location-detail">
+              <span class="location-detail-icon">◉</span>
+              <div>
+                <div class="location-detail-title" data-i18n="loc_addr">Address</div>
+                <div class="location-detail-value">Štefánikova 249/28<br/>150 00 Praha 5, Czech Republic</div>
+              </div>
+            </div>
+
+            <div class="location-detail">
+              <span class="location-detail-icon">◷</span>
+              <div>
+                <div class="location-detail-title" data-i18n="loc_hours">Opening Hours</div>
+                <div class="location-detail-value" data-i18n="loc_hours_val">Mon–Fri: 09:00 – 20:00<br/>Saturday: 09:00 – 18:00<br/>Sunday: By Appointment</div>
+              </div>
+            </div>
+
+            <div class="location-detail">
+              <span class="location-detail-icon">☎</span>
+              <div>
+                <div class="location-detail-title" data-i18n="loc_phone">Phone</div>
+                <div class="location-detail-value">+420 XXX XXX XXX</div>
+              </div>
+            </div>
+
+            <div class="location-detail">
+              <span class="location-detail-icon">✉</span>
+              <div>
+                <div class="location-detail-title" data-i18n="loc_email">Email</div>
+                <div class="location-detail-value">hello@aurumbeauty.cz</div>
+              </div>
+            </div>
+
+            <div class="location-detail">
+              <span class="location-detail-icon">⟲</span>
+              <div>
+                <div class="location-detail-title" data-i18n="loc_transport">Transport</div>
+                <div class="location-detail-value" data-i18n="loc_transport_val">Metro B: Anděl (4 min walk)<br/>Tram 4, 7, 9, 10: Štefánikovo náměstí<br/>Parking: Nearby Palác Anděl</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-container reveal-up">
+            <iframe
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2561.082789!2d14.4025!3d50.0729!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x470b94f8d23c0e71%3A0x1234567890abcdef!2s%C5%A0tefánikova+249%2F28%2C+150+00+Praha+5!5e0!3m2!1sen!2scz!4v1680000000000!5m2!1sen!2scz"
+              allowfullscreen=""
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              title="AURUM BEAUTY Location — Štefánikova 249/28, Praha 5"
+            ></iframe>
+          </div>
         </div>
-        <div class="map-info-block reveal">
-          <div class="info-label" data-i18n="contact_label">Contact</div>
-          <div class="info-value">+420 777 123 456</div>
-          <div class="info-sub">info@luxurysalon-narodni.cz</div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer id="footer">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="logo-text" style="font-size:1.2rem;">Aurum Beauty</div>
+          <div class="logo-sub">Premium Aesthetic Clinic · Prague</div>
+          <p data-i18n="footer_desc">Štefánikova 249/28, Praha 5 — Smíchov. A sanctuary of luxury beauty where every treatment is an architectural act of precision and artistry.</p>
         </div>
-        <div class="map-info-block reveal">
-          <div class="info-label" data-i18n="transit_label">Public Transport</div>
-          <div class="info-sub" data-i18n="transit_value">Metro B — Národní třída (2 min walk)<br>Tram 6, 9, 18, 22 — Národní divadlo</div>
+        <div class="footer-col">
+          <h4 data-i18n="footer_services">Services</h4>
+          <ul>
+            <li><a href="#services" data-i18n="f_hair">Hair & Colour</a></li>
+            <li><a href="#services" data-i18n="f_nail">Nail Architecture</a></li>
+            <li><a href="#services" data-i18n="f_cosm">Cosmetology</a></li>
+            <li><a href="#services" data-i18n="f_brow">Brow & Lash</a></li>
+            <li><a href="#services" data-i18n="f_body">Body Rituals</a></li>
+            <li><a href="#services" data-i18n="f_pkg">Packages</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer_clinic">Clinic</h4>
+          <ul>
+            <li><a href="#about" data-i18n="f_about">Our Philosophy</a></li>
+            <li><a href="#specialists" data-i18n="f_team">Our Team</a></li>
+            <li><a href="#location" data-i18n="f_loc">Location</a></li>
+            <li><a href="#" data-i18n="f_career">Careers</a></li>
+            <li><a href="#" data-i18n="f_press">Press</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4 data-i18n="footer_legal">Legal</h4>
+          <ul>
+            <li><a href="#" data-i18n="f_privacy">Privacy Policy</a></li>
+            <li><a href="#" data-i18n="f_terms">Terms of Service</a></li>
+            <li><a href="#" data-i18n="f_gdpr">GDPR</a></li>
+            <li><a href="#" data-i18n="f_cookies">Cookie Policy</a></li>
+          </ul>
         </div>
       </div>
-      <div class="map-iframe-wrapper reveal">
-        <iframe
-          src="https://maps.google.com/maps?q=N%C3%A1rodn%C3%AD+949%2F19%2C+110+00+Praha+1&t=&z=16&ie=UTF8&iwloc=&output=embed"
-          allowfullscreen
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-          title="Luxury Salon Národní location">
-        </iframe>
+
+      <div class="footer-bottom">
+        <div class="footer-copy">© 2025 AURUM BEAUTY s.r.o. — Praha. All rights reserved.</div>
+        <div class="social-links">
+          <a href="#" class="social-link" aria-label="Instagram">IG</a>
+          <a href="#" class="social-link" aria-label="Facebook">FB</a>
+          <a href="#" class="social-link" aria-label="TikTok">TK</a>
+          <a href="#" class="social-link" aria-label="Pinterest">PT</a>
+        </div>
       </div>
-    </div>
-  </section>
+    </footer>
 
-  <!-- ── Footer ── -->
-  <footer>
-    <div class="footer-grid">
-      <div>
-        <div class="footer-brand-name">Luxury Salon Národní</div>
-        <div class="footer-brand-desc" data-i18n="footer_desc">Prague's premier beauty atelier at the heart of the city. Where craftsmanship meets contemporary luxury.</div>
-      </div>
-      <div>
-        <div class="footer-col-title" data-i18n="footer_services">Services</div>
-        <ul class="footer-links">
-          <li><a href="#" data-i18n="f_nail">Nail Architecture</a></li>
-          <li><a href="#" data-i18n="f_facial">Luxury Facials</a></li>
-          <li><a href="#" data-i18n="f_pedi">Medical Pedicure</a></li>
-          <li><a href="#" data-i18n="f_massage">Massage Rituals</a></li>
-          <li><a href="#" data-i18n="f_pkg">VIP Packages</a></li>
-        </ul>
-      </div>
-      <div>
-        <div class="footer-col-title" data-i18n="footer_atelier">Atelier</div>
-        <ul class="footer-links">
-          <li><a href="#" data-i18n="f_about">About Us</a></li>
-          <li><a href="#" data-i18n="f_team">Our Team</a></li>
-          <li><a href="#" data-i18n="f_booking">Book Online</a></li>
-          <li><a href="#" data-i18n="f_gift">Gift Cards</a></li>
-        </ul>
-      </div>
-      <div>
-        <div class="footer-col-title" data-i18n="footer_follow">Follow</div>
-        <ul class="footer-links">
-          <li><a href="#">Instagram</a></li>
-          <li><a href="#">Facebook</a></li>
-          <li><a href="#">Pinterest</a></li>
-          <li><a href="#" data-i18n="f_reviews">Google Reviews</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <div class="footer-copy">© 2025 Luxury Salon Národní s.r.o. · Praha 1</div>
-      <div class="footer-legal">
-        <a href="#" data-i18n="privacy">Privacy Policy</a>
-        <a href="#" data-i18n="terms">Terms of Service</a>
-        <a href="#" data-i18n="gdpr">GDPR</a>
-      </div>
-    </div>
-  </footer>
+  </div><!-- end content-layer -->
 
-</div><!-- /scroll-root -->
-
-<!-- ── Data Pulse Labels ── -->
-<div class="data-pulse" id="pulse-1">MANICURE</div>
-<div class="data-pulse" id="pulse-2">PEDICURE</div>
-<div class="data-pulse" id="pulse-3">GEL ART</div>
-<div class="data-pulse" id="pulse-4">PRAGUE 1</div>
-<div class="data-pulse" id="pulse-5">LUXURY · NÁRODNÍ</div>
-<div class="data-pulse" id="pulse-6">NAIL ARCHITECTURE</div>
-
-<script>
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 1 — i18n Dictionary
-   ═══════════════════════════════════════════════════════════════ */
-const DICT = {
-  en: {
-    hero_eyebrow:   'Prague 1 · Národní 19 · Premium Beauty Atelier',
-    hero_line1:     'The Art of',
-    hero_line2:     'Luxury Beauty',
-    hero_sub:       'Nail Architecture & Refined Aesthetics',
-    scroll_hint:    'Scroll',
-    services_label: 'Our Services',
-    services_title1:'Precision',
-    services_title2:'Crafted',
-    services_title3:'for Excellence',
-    card1_tag:  'Nail Architecture', card1_title: 'Sculptural Nail Art & Design',
-    card1_desc: 'Our master nail architects blend medical-grade precision with avant-garde artistry. From classical French elegance to bold 3D sculptural motifs — every nail is a miniature canvas curated by Prague\'s finest hands.',
-    card1_price:'from 1 890 CZK',
-    card2_tag:  'Premium Cosmetics', card2_title: 'Luxury Facial & Skin Ritual',
-    card2_desc: 'Indulge in our bespoke skincare protocols — BABOR, La Mer, and Swiss cellular therapy combined with advanced dermaplaning, microcurrent sculpting, and 24K gold infusion masks for a luminous complexion.',
-    card2_price:'from 2 490 CZK',
-    card3_tag:  'Pedicure', card3_title: 'Ritual Foot & Sole Therapy',
-    card3_desc: 'Medical pedicure elevated to a wellness ceremony. Spa thermal wraps, callus removal by certified specialists, and lacquer finishing with premium OPI and Gelish collections.',
-    card3_price:'from 1 290 CZK',
-    card4_tag:  'Massages', card4_title: 'Luxury Body & Relaxation Massage',
-    card4_desc: 'Swedish, deep-tissue, hot-stone, and signature Prague aromatic rituals tailored to your body\'s needs. Our therapists hold certifications in European and Eastern wellness traditions.',
-    card4_price:'from 1 690 CZK',
-    card5_tag:  'Exclusive Packages', card5_title: 'The Praha Prestige Full-Day Ritual',
-    card5_desc: 'Our signature full-day beauty immersion: morning facial ritual, chef-curated lunch, afternoon nail architecture session, evening massage & finishing. The complete luxury experience.',
-    card5_price:'from 8 900 CZK',
-    spec_label: 'Our Team', spec_title1: 'Master', spec_title2: 'Specialists',
-    spec1_role: 'Head Nail Architect · 14 years',
-    spec1_bio:  'International finalist at the Nailympia Championships, London. Anežka fuses Czech artisanal tradition with contemporary nail sculpture techniques, creating wearable miniature art.',
-    spec2_role: 'Senior Aesthetician · 11 years',
-    spec2_bio:  'Certified BABOR and Swiss Cellulite Academy specialist. Martina\'s microcurrent sculpting protocols have earned acclaim among Prague\'s most demanding clientele.',
-    spec3_role: 'Wellness Therapist · 9 years',
-    spec3_bio:  'Trained at the Thai Massage Institute in Chiang Mai and the Vienna Wellness Academy. Klára\'s intuitive approach to bodywork restores equilibrium at the deepest level.',
-    map_label:  'Find Us', map_title: 'Národní 19,',
-    addr_label: 'Address', hours_label: 'Opening Hours', hours_value: 'Monday – Saturday',
-    sunday: 'Sunday: 10:00 – 18:00', contact_label: 'Contact', transit_label: 'Public Transport',
-    transit_value: 'Metro B — Národní třída (2 min walk)\nTram 6, 9, 18, 22 — Národní divadlo',
-    footer_desc: 'Prague\'s premier beauty atelier at the heart of the city.',
-    footer_services: 'Services', footer_atelier: 'Atelier', footer_follow: 'Follow',
-    f_nail: 'Nail Architecture', f_facial: 'Luxury Facials', f_pedi: 'Medical Pedicure',
-    f_massage: 'Massage Rituals', f_pkg: 'VIP Packages', f_about: 'About Us',
-    f_team: 'Our Team', f_booking: 'Book Online', f_gift: 'Gift Cards',
-    f_reviews: 'Google Reviews', privacy: 'Privacy Policy', terms: 'Terms of Service', gdpr: 'GDPR',
-  },
-  cz: {
-    hero_eyebrow:   'Praha 1 · Národní 19 · Prémiový Beauty Ateliér',
-    hero_line1:     'Umění',
-    hero_line2:     'Luxusní Krásy',
-    hero_sub:       'Nehtová Architektura & Rafinovaná Estetika',
-    scroll_hint:    'Scrollujte',
-    services_label: 'Naše Služby',
-    services_title1:'Precizně',
-    services_title2:'Tvořeno',
-    services_title3:'pro Dokonalost',
-    card1_tag: 'Nehtová Architektura', card1_title: 'Sochařský Nail Art & Design',
-    card1_desc: 'Naši mistři nehtové architektury propojují lékařskou přesnost s avantgardní tvořivostí. Od klasické francouzské elegance po odvážné 3D motivy — každý nehet je miniaturní plátno.',
-    card1_price:'od 1 890 Kč',
-    card2_tag: 'Prémiová Kosmetika', card2_title: 'Luxusní Facial & Rituál Péče o Pleť',
-    card2_desc: 'Dopřejte si naše individuální protokoly péče o pleť — BABOR, La Mer a švýcarská buněčná terapie v kombinaci s dermaplaning, mikroproudy a zlatou infuzní maskou.',
-    card2_price:'od 2 490 Kč',
-    card3_tag: 'Pedikúra', card3_title: 'Rituál Péče o Nohy & Chodidla',
-    card3_desc: 'Lékařská pedikúra povýšená na wellness ceremoniál. Termální zábal, odstranění mozolů certifikovanými specialisty a lakování prémiovými kolekcemi OPI a Gelish.',
-    card3_price:'od 1 290 Kč',
-    card4_tag: 'Masáže', card4_title: 'Luxusní Tělová & Relaxační Masáž',
-    card4_desc: 'Švédské, hloubkové tkáňové, horké kameny a pražský aromatický rituál přizpůsobené vašemu tělu. Naši terapeuti jsou certifikováni v evropských i východních wellness tradicích.',
-    card4_price:'od 1 690 Kč',
-    card5_tag: 'Exkluzivní Balíčky', card5_title: 'Praha Prestige — Celodenní Rituál',
-    card5_desc: 'Naše celodenní beauty immerse: ranní rituál pleti, oběd, odpolední nehtová architektura, večerní masáž a finalizace. Kompletní luxusní zážitek Národní 19.',
-    card5_price:'od 8 900 Kč',
-    spec_label: 'Náš Tým', spec_title1: 'Mistrovští', spec_title2: 'Specialisté',
-    spec1_role: 'Hlavní Nehtová Architektka · 14 let', spec1_bio: 'Mezinárodní finalistka Nailympia Championships v Londýně. Anežka propojuje českou řemeslnou tradici s moderními technikami nehtové skulptury.',
-    spec2_role: 'Senior Estetička · 11 let', spec2_bio: 'Certifikovaná BABOR a Swiss Cellulite Academy specialistka. Martininy protokoly mikroproudového modelingu si získaly uznání u nejnáročnější pražské klientely.',
-    spec3_role: 'Wellness Terapeutka · 9 let', spec3_bio: 'Vyškolena v Thai Massage Institute v Chiang Mai a Vienna Wellness Academy. Klářin intuitivní přístup k terapii obnoví rovnováhu na nejhlubší úrovni.',
-    map_label: 'Kde Nás Najdete', map_title: 'Národní 19,',
-    addr_label: 'Adresa', hours_label: 'Otevírací Doba', hours_value: 'Pondělí – Sobota',
-    sunday: 'Neděle: 10:00 – 18:00', contact_label: 'Kontakt', transit_label: 'MHD',
-    transit_value: 'Metro B — Národní třída (2 min pěšky)\nTramvaj 6, 9, 18, 22 — Národní divadlo',
-    footer_desc: 'Přední pražský beauty ateliér v srdci města.',
-    footer_services: 'Služby', footer_atelier: 'Ateliér', footer_follow: 'Sledujte Nás',
-    f_nail: 'Nehtová Architektura', f_facial: 'Luxusní Facials', f_pedi: 'Lékařská Pedikúra',
-    f_massage: 'Masážní Rituály', f_pkg: 'VIP Balíčky', f_about: 'O Nás',
-    f_team: 'Náš Tým', f_booking: 'Online Rezervace', f_gift: 'Dárkové Poukazy',
-    f_reviews: 'Google Recenze', privacy: 'Ochrana Soukromí', terms: 'Podmínky Služby', gdpr: 'GDPR',
-  },
-  ru: {
-    hero_eyebrow:   'Прага 1 · Národní 19 · Премиум Бьюти Ателье',
-    hero_line1:     'Искусство',
-    hero_line2:     'Роскошной Красоты',
-    hero_sub:       'Ногтевая Архитектура & Изысканная Эстетика',
-    scroll_hint:    'Прокрутите',
-    services_label: 'Наши Услуги',
-    services_title1:'Мастерство',
-    services_title2:'Совершенства',
-    services_title3:'в каждой детали',
-    card1_tag: 'Ногтевая Архитектура', card1_title: 'Скульптурный Nail Art & Дизайн',
-    card1_desc: 'Наши мастера ногтевой архитектуры сочетают медицинскую точность с авангардным искусством. От классической французской элегантности до смелых 3D-мотивов — каждый ноготь уникален.',
-    card1_price:'от 1 890 CZK',
-    card2_tag: 'Премиум Косметология', card2_title: 'Люкс Уход & Ритуал для Кожи',
-    card2_desc: 'Насладитесь нашими индивидуальными протоколами ухода — BABOR, La Mer и швейцарская клеточная терапия в сочетании с дермапланингом, микротоками и маской с 24K золотом.',
-    card2_price:'от 2 490 CZK',
-    card3_tag: 'Педикюр', card3_title: 'Ритуал Ухода за Стопами',
-    card3_desc: 'Медицинский педикюр, возведённый в церемонию велнеса. Термальное обёртывание, удаление мозолей сертифицированными специалистами и покрытие лаком премиальных коллекций.',
-    card3_price:'от 1 290 CZK',
-    card4_tag: 'Массаж', card4_title: 'Люкс Массаж & Терапия Тела',
-    card4_desc: 'Шведский, глубокотканевый, горячие камни и пражский ароматический ритуал, адаптированные к вашему телу. Наши терапевты имеют сертификаты европейских и восточных школ.',
-    card4_price:'от 1 690 CZK',
-    card5_tag: 'Эксклюзивные Пакеты', card5_title: 'Прага Престиж — Полный День Ритуала',
-    card5_desc: 'Полный день бьюти-иммерсии: утренний ритуал для кожи, обед, послеобеденная ногтевая архитектура, вечерний массаж и финальный штрих. Полное роскошное погружение.',
-    card5_price:'от 8 900 CZK',
-    spec_label: 'Наша Команда', spec_title1: 'Мастера', spec_title2: 'Специалисты',
-    spec1_role: 'Главный Ногтевой Архитектор · 14 лет', spec1_bio: 'Международный финалист Nailympia Championships в Лондоне. Анежка соединяет чешскую ремесленную традицию с современной скульптурой для ногтей.',
-    spec2_role: 'Старший Эстетист · 11 лет', spec2_bio: 'Сертифицированный специалист BABOR и Swiss Cellulite Academy. Протоколы микротокового моделирования Мартины завоевали признание самой взыскательной клиентуры Праги.',
-    spec3_role: 'Велнес Терапевт · 9 лет', spec3_bio: 'Обучение в Thai Massage Institute в Чиангмае и Vienna Wellness Academy. Интуитивный подход Клары к телесной работе восстанавливает равновесие на глубинном уровне.',
-    map_label: 'Как Нас Найти', map_title: 'Národní 19,',
-    addr_label: 'Адрес', hours_label: 'Часы Работы', hours_value: 'Понедельник – Суббота',
-    sunday: 'Воскресенье: 10:00 – 18:00', contact_label: 'Контакт', transit_label: 'Общественный Транспорт',
-    transit_value: 'Метро B — Národní třída (2 мин пешком)\nТрамвай 6, 9, 18, 22 — Národní divadlo',
-    footer_desc: 'Ведущее бьюти-ателье Праги в самом центре города.',
-    footer_services: 'Услуги', footer_atelier: 'Ателье', footer_follow: 'Подписывайтесь',
-    f_nail: 'Ногтевая Архитектура', f_facial: 'Люкс Уход за Лицом', f_pedi: 'Медицинский Педикюр',
-    f_massage: 'Массажные Ритуалы', f_pkg: 'VIP Пакеты', f_about: 'О Нас',
-    f_team: 'Наша Команда', f_booking: 'Онлайн Запись', f_gift: 'Подарочные Сертификаты',
-    f_reviews: 'Отзывы Google', privacy: 'Политика Конфиденциальности', terms: 'Условия Сервиса', gdpr: 'GDPR',
-  }
-};
-
-let currentLang = 'en';
-
-function applyLang(lang) {
-  currentLang = lang;
-  const d = DICT[lang];
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.getAttribute('data-i18n');
-    if (d[key] !== undefined) el.textContent = d[key];
-  });
-  document.querySelectorAll('.lang-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
-  });
-}
-
-document.querySelectorAll('.lang-btn').forEach(btn => {
-  btn.addEventListener('click', () => applyLang(btn.getAttribute('data-lang')));
-});
-
-
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 2 — Three.js Setup
-   ═══════════════════════════════════════════════════════════════ */
-const canvas3d = document.getElementById('webgl-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, alpha: true, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
-
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 0, 4.8);
-
-// The Core Mesh — Glossy Nail Aesthetic
-const geometry = new THREE.TorusKnotGeometry(1.2, 0.32, 160, 24, 2, 3);
-const material = new THREE.MeshStandardMaterial({
-  color: 0xffe4e1,
-  metalness: 0.9,
-  roughness: 0.02
-});
-
-const mesh = new THREE.Mesh(geometry, material);
-mesh.position.set(0, 0, 0);
-scene.add(mesh);
-
-// Compensated Studio Lighting
-const dirLight1 = new THREE.DirectionalLight(0xffffff, 5.0);
-dirLight1.position.set(6, 6, 6);
-scene.add(dirLight1);
-
-const dirLight2 = new THREE.DirectionalLight(0xffb6c1, 3.5);
-dirLight2.position.set(-6, -2, -4);
-scene.add(dirLight2);
-
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-scene.add(ambientLight);
-
-// A subtle fill light from below for the pearl effect
-const fillLight = new THREE.DirectionalLight(0xffd0dc, 2.0);
-fillLight.position.set(0, -4, 3);
-scene.add(fillLight);
-
-// Mouse tracking with dampening
-let mouseTarget = { x: 0, y: 0 };
-let mouseCurrent = { x: 0, y: 0 };
-
-document.addEventListener('mousemove', (e) => {
-  mouseTarget.x = (e.clientX / window.innerWidth - 0.5) * 2;
-  mouseTarget.y = -(e.clientY / window.innerHeight - 0.5) * 2;
-});
-
-// Scroll state
-let scrollProgress = 0;
-let wireframeActive = false;
-let reassembleActive = false;
-
-window.addEventListener('scroll', () => {
-  scrollProgress = window.scrollY / (document.body.scrollHeight - window.innerHeight);
-});
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 3 — Particle System (2D Canvas)
-   ═══════════════════════════════════════════════════════════════ */
-const particleCanvas = document.getElementById('particle-canvas');
-const ctx = particleCanvas.getContext('2d');
-particleCanvas.width  = window.innerWidth;
-particleCanvas.height = window.innerHeight;
-
-const PARTICLE_COUNT = 2600;
-const particles = [];
-
-function createParticle(i) {
-  const angle = Math.random() * Math.PI * 2;
-  const radius = Math.random() * Math.min(window.innerWidth, window.innerHeight) * 0.45;
-  return {
-    // base (ambient) position — orbiting center
-    bx: window.innerWidth  / 2 + Math.cos(angle) * radius,
-    by: window.innerHeight / 2 + Math.sin(angle) * radius,
-    // current position
-    x: window.innerWidth  / 2 + Math.cos(angle) * radius,
-    y: window.innerHeight / 2 + Math.sin(angle) * radius,
-    // diagonal stream target
-    tx: 0, ty: 0,
-    speed: 0.8 + Math.random() * 1.8,
-    size:  0.6 + Math.random() * 1.4,
-    opacity: 0.15 + Math.random() * 0.4,
-    angle: angle,
-    orbitR: radius,
-    orbitSpeed: (Math.random() - 0.5) * 0.004,
-    isDiag: false,
-    diagProgress: 0,
-    diagDelay: Math.random() * 0.8,
+  <script>
+  // ============================================================
+  // LANGUAGE DICTIONARY
+  // ============================================================
+  const i18n = {
+    en: {
+      hero_eyebrow: "Premium Hair · Nail · Cosmetology · Prague",
+      hero_title: "AURUM<br/>BEAUTY",
+      hero_sub: "Where luxury aesthetics meet artisan precision",
+      hero_cta: "Discover Our World →",
+      scroll: "Scroll",
+      services_eyebrow: "Our Craft",
+      services_title: "Luxury Services",
+      services_desc: "Each treatment is an architectural act of beauty, crafted to the individual geometry of your style.",
+      card1_title: "Premium Hair & Color Art",
+      card1_desc: "Our master colorists wield light and pigment like Renaissance painters. From luminous Balayage cascades and precision Babylights to transformative Keratin Reconstruction and bespoke cuts sculpted to your bone structure — every session is a curated aesthetic journey. We use only OLAPLEX, Schwarzkopf Professional, and L'Oréal Professionnel formulas.",
+      card2_title: "Luxury Nail Architecture",
+      card2_desc: "Nail art elevated to wearable sculpture. Our certified nail architects construct flawless extensions, gel systems, and hand-painted couture designs that endure. Every application respects nail integrity while delivering runway-level aesthetics. Featuring CND Shellac, OPI GelColor, and custom 3D art.",
+      card3_title: "Advanced Facial Cosmetology",
+      card3_desc: "Clinical-grade facials combining biorevitalization, microdermabrasion, RF lifting, and LED therapy. Science-backed protocols tailored to your skin's unique blueprint.",
+      card4_title: "Brow & Lash Architecture",
+      card4_desc: "Precision microblading, Ombre powder brows, and lash lifts designed to frame your face with mathematical beauty. From featherweight natural fills to dramatic volume sets.",
+      card5_title: "Luxury Body Rituals",
+      card5_desc: "Indulge in gold-infused body wraps, lymphatic drainage massage, and deep tissue sculpting treatments. A full sensorial journey from head to toe.",
+      card6_title: "Aurum Signature Experience",
+      card6_desc: "The ultimate head-to-toe transformation package. Curated luxury combining full-day hair color transformation, signature facial treatment, luxury manicure & pedicure, brow design, and a personal stylist consultation. Includes welcome champagne, robe, and a bespoke take-home care kit. Limited availability — by appointment only.",
+      about_eyebrow: "Our Philosophy",
+      about_title: "Beauty as a Discipline of Excellence",
+      about_p1: "At AURUM BEAUTY, we reject the concept of beauty as mere appearance. We pursue it as an intellectual and artistic discipline — each treatment conceived as a work of applied aesthetics, executed with surgical precision and deep human understanding.",
+      about_p2: "Located in the heart of Prague's historic Smíchov district on Štefánikova street, our clinic is a sanctuary of transformation for those who demand nothing but extraordinary results.",
+      about_cta: "Visit Our Prague Atelier →",
+      stat1: "Years of Mastery", stat2: "Transformations", stat3: "Expert Specialists", stat4: "Client Return Rate",
+      spec_eyebrow: "The Artisans",
+      spec_title: "Our Master Specialists",
+      spec_desc: "Each specialist holds international certifications and brings a distinct artistic perspective to every client interaction.",
+      spec1_role: "Master Colorist & Hair Architect",
+      spec1_bio: "With 14 years of transformative experience spanning Prague, Milan, and Paris, Elena is the architect of colour at AURUM BEAUTY. Certified in advanced Balayage by L'Oréal Paris Academy and a multi-award winner at Czech Beauty Championships.",
+      spec2_role: "Senior Cosmetologist & Skin Therapist",
+      spec2_bio: "A clinical cosmetology graduate from Charles University's medical aesthetics programme, Markéta specialises in advanced skin science with over 2,100 transformations to her name.",
+      spec3_role: "Nail Architecture Director",
+      spec3_bio: "Born in Kyiv, trained in Tokyo, and now defining nail aesthetics in Prague. Her 3D nail sculptures have been featured in Czech Vogue and Harper's Bazaar CZ.",
+      spec4_role: "Brow & Lash Master Artist",
+      spec4_bio: "Trained by PhiBrows International Academy and NovaLash USA. Uses golden ratio geometry to craft brows of mathematical harmony. Three-month waiting list.",
+      spec5_role: "Men's Grooming & Style Director",
+      spec5_bio: "From London's Mayfair barbering scene to Prague's fashion weeks, Tomáš defines a new standard for Czech men's grooming luxury.",
+      spec6_role: "Body Ritual & Wellness Specialist",
+      spec6_bio: "Certified in Kobido facial massage and Endermologie. Lucia bridges the therapeutic and the luxurious with gold-infused body ritual treatments.",
+      booking_eyebrow: "Reserve Your Transformation",
+      booking_title: "Book Your Aurum Experience",
+      booking_desc: "Complimentary consultation with every first booking. Limited availability.",
+      booking_cta: "Book an Appointment →",
+      loc_eyebrow: "Find Us",
+      loc_title: "Our Prague Atelier",
+      loc_address_title: "Štefánikova 249/28<br/>Praha 5 — Smíchov",
+      loc_addr: "Address",
+      loc_hours: "Opening Hours",
+      loc_hours_val: "Mon–Fri: 09:00 – 20:00<br/>Saturday: 09:00 – 18:00<br/>Sunday: By Appointment",
+      loc_phone: "Phone",
+      loc_email: "Email",
+      loc_transport: "Transport",
+      loc_transport_val: "Metro B: Anděl (4 min walk)<br/>Tram 4, 7, 9, 10: Štefánikovo náměstí<br/>Parking: Nearby Palác Anděl",
+      footer_desc: "Štefánikova 249/28, Praha 5 — Smíchov. A sanctuary of luxury beauty where every treatment is an architectural act of precision and artistry.",
+      footer_services: "Services", footer_clinic: "Clinic", footer_legal: "Legal",
+      f_hair: "Hair & Colour", f_nail: "Nail Architecture", f_cosm: "Cosmetology",
+      f_brow: "Brow & Lash", f_body: "Body Rituals", f_pkg: "Packages",
+      f_about: "Our Philosophy", f_team: "Our Team", f_loc: "Location",
+      f_career: "Careers", f_press: "Press",
+      f_privacy: "Privacy Policy", f_terms: "Terms of Service", f_gdpr: "GDPR", f_cookies: "Cookie Policy"
+    },
+    cz: {
+      hero_eyebrow: "Vlasy · Nehty · Kosmetologie · Praha",
+      hero_title: "AURUM<br/>BEAUTY",
+      hero_sub: "Kde luxusní estetika potkává řemeslnou preciznost",
+      hero_cta: "Objevte náš svět →",
+      scroll: "Scrollovat",
+      services_eyebrow: "Naše řemeslo",
+      services_title: "Luxusní Služby",
+      services_desc: "Každé ošetření je architektonický akt krásy, přizpůsobený individuální geometrii vašeho stylu.",
+      card1_title: "Prémiové vlasy & barvení",
+      card1_desc: "Naši mistři koloristé pracují se světlem a pigmentem jako renesanční malíři. Od luminózních Balayage kaskád a precizních Babylights po transformační Keratin Rekonstrukci a střihy na míru vaší kostní struktuře.",
+      card2_title: "Luxusní Architektura Nehtů",
+      card2_desc: "Nehtové umění povýšené na nositelnou skulpturu. Naši certifikovaní nehtový architekti konstruují dokonalé gelové systémy a ručně malované couture designy.",
+      card3_title: "Pokročilá Kosmetologie",
+      card3_desc: "Klinická kosmetická ošetření kombinující biorevitalizaci, mikrodermabrázi, RF lifting a LED terapii. Protokoly podložené vědou, přizpůsobené unikátní mapě vaší pleti.",
+      card4_title: "Architektura Obočí & Řas",
+      card4_desc: "Precizní microblading, Ombre práškové obočí a lash lift navržené k zarámování vašeho obličeje matematickou krásou.",
+      card5_title: "Luxusní Tělové Rituály",
+      card5_desc: "Zlatem infuzované zábalení těla, lymfatická drenaž a hloubkové tvarující procedury. Plné smyslové putování od hlavy až k patě.",
+      card6_title: "Aurum Signature Zážitek",
+      card6_desc: "Ultimátní transformační balíček od hlavy k patě. Celodenní luxus kombinující barvení vlasů, signature ošetření obličeje, luxusní manikúru & pedikúru, design obočí a konzultaci se stylistou. Zahrnuje uvítací šampaňské, župan a individuální domácí sadu péče.",
+      about_eyebrow: "Naše filozofie",
+      about_title: "Krása jako disciplína dokonalosti",
+      about_p1: "V AURUM BEAUTY odmítáme vnímání krásy jako pouhého vzhledu. Bereme ji jako intelektuální a uměleckou disciplínu — každé ošetření jako dílo aplikované estetiky, prováděné s chirurgickou precizností.",
+      about_p2: "Nacházíme se v srdci pražského Smíchova na ulici Štefánikova, náš salon je sanctuary transformace pro ty, kdo požadují jen mimořádné výsledky.",
+      about_cta: "Navštivte náš pražský ateliér →",
+      stat1: "Let mistrovství", stat2: "Transformací", stat3: "Expertních specialistů", stat4: "Míra návratu klientů",
+      spec_eyebrow: "Umělci",
+      spec_title: "Naši mistrovští specialisté",
+      spec_desc: "Každý specialista má mezinárodní certifikace a přináší jedinečnou uměleckou perspektivu do každé klientské interakce.",
+      spec1_role: "Hlavní koloristka & architektka vlasů",
+      spec1_bio: "Se 14 lety transformačních zkušeností z Prahy, Milána a Paříže, Elena je architektkou barvy v AURUM BEAUTY. Certifikována v pokročilém Balayage L'Oréal Paris Academy.",
+      spec2_role: "Senior kosmetičky & terapeutka pokožky",
+      spec2_bio: "Absolventka klinické kosmetologie na Karlově Univerzitě, Markéta se specializuje na pokročilou vědu o pokožce s více než 2 100 transformacemi.",
+      spec3_role: "Ředitelka nehtové architektury",
+      spec3_bio: "Narozena v Kyjevě, trénována v Tokiu, nyní definuje nehtovou estetiku v Praze. Její 3D nehtové skulptury byly prezentovány v Czech Vogue.",
+      spec4_role: "Mistrovská umělkyně obočí & řas",
+      spec4_bio: "Trénována PhiBrows International Academy a NovaLash USA. Používá geometrii zlatého řezu k vytváření obočí matematické harmonie.",
+      spec5_role: "Ředitel pánské péče & stylu",
+      spec5_bio: "Z londýnské Mayfair barbershop scény na pražské fashion týdny, Tomáš definuje nový standard luxusní péče pro české muže.",
+      spec6_role: "Specialistka tělových rituálů & wellness",
+      spec6_bio: "Certifikována v Kobido masáži obličeje a Endermologii. Lucia spojuje terapeutické s luxusním prostřednictvím zlatých tělových rituálů.",
+      booking_eyebrow: "Rezervujte svou transformaci",
+      booking_title: "Rezervujte svůj Aurum zážitek",
+      booking_desc: "Bezplatná konzultace s každou první rezervací. Omezená dostupnost.",
+      booking_cta: "Rezervovat termín →",
+      loc_eyebrow: "Kde nás najdete",
+      loc_title: "Náš pražský ateliér",
+      loc_address_title: "Štefánikova 249/28<br/>Praha 5 — Smíchov",
+      loc_addr: "Adresa",
+      loc_hours: "Otevírací doba",
+      loc_hours_val: "Po–Pá: 09:00 – 20:00<br/>Sobota: 09:00 – 18:00<br/>Neděle: Dle dohody",
+      loc_phone: "Telefon",
+      loc_email: "E-mail",
+      loc_transport: "Doprava",
+      loc_transport_val: "Metro B: Anděl (4 min pěšky)<br/>Tram 4, 7, 9, 10: Štefánikovo náměstí<br/>Parkování: Palác Anděl",
+      footer_desc: "Štefánikova 249/28, Praha 5 — Smíchov. Sanctuary luxusní krásy, kde každé ošetření je architektonickým aktem preciznosti a umělectví.",
+      footer_services: "Služby", footer_clinic: "Klinika", footer_legal: "Právní info",
+      f_hair: "Vlasy & barvení", f_nail: "Nehtová architektura", f_cosm: "Kosmetologie",
+      f_brow: "Obočí & řasy", f_body: "Tělové rituály", f_pkg: "Balíčky",
+      f_about: "Naše filozofie", f_team: "Náš tým", f_loc: "Lokace",
+      f_career: "Kariéra", f_press: "Tisk",
+      f_privacy: "Ochrana soukromí", f_terms: "Podmínky služby", f_gdpr: "GDPR", f_cookies: "Cookies"
+    },
+    ru: {
+      hero_eyebrow: "Волосы · Ногти · Косметология · Прага",
+      hero_title: "AURUM<br/>BEAUTY",
+      hero_sub: "Где люксовая эстетика встречает мастерство",
+      hero_cta: "Откройте наш мир →",
+      scroll: "Прокрутить",
+      services_eyebrow: "Наше мастерство",
+      services_title: "Люксовые Услуги",
+      services_desc: "Каждая процедура — архитектурный акт красоты, созданный под индивидуальную геометрию вашего стиля.",
+      card1_title: "Премиальные Волосы & Колористика",
+      card1_desc: "Наши мастера-колористы работают со светом и пигментом как художники эпохи Возрождения. От светящихся балаяж-каскадов до трансформирующей кератиновой реконструкции и стрижек, sculpted под структуру ваших костей.",
+      card2_title: "Люксовая Архитектура Ногтей",
+      card2_desc: "Ногтевое искусство, возведённое до носибельной скульптуры. Наши сертифицированные архитекторы ногтей создают безупречные гелевые системы и couture-дизайны ручной работы.",
+      card3_title: "Продвинутая Косметология",
+      card3_desc: "Клинические процедуры для лица, включающие биоревитализацию, микродермабразию, RF-лифтинг и LED-терапию. Научно обоснованные протоколы.",
+      card4_title: "Архитектура Бровей & Ресниц",
+      card4_desc: "Точный микроблейдинг, Ombre-пудровые брови и лифтинг ресниц, созданные для обрамления вашего лица математической красотой.",
+      card5_title: "Люксовые Ритуалы для Тела",
+      card5_desc: "Золотые обертывания тела, лимфодренажный массаж и глубокое скульптурирование. Полное сенсорное путешествие с головы до ног.",
+      card6_title: "Aurum Signature Опыт",
+      card6_desc: "Ультимативный трансформационный пакет. Целодневный люкс: окрашивание волос, signature-уход за лицом, люксовый маникюр и педикюр, дизайн бровей и консультация стилиста. Включает шампанское, халат и персональный набор по уходу.",
+      about_eyebrow: "Наша философия",
+      about_title: "Красота как дисциплина совершенства",
+      about_p1: "В AURUM BEAUTY мы отвергаем концепцию красоты как простой внешности. Мы преследуем её как интеллектуальную и художественную дисциплину — каждая процедура задумана как произведение прикладной эстетики.",
+      about_p2: "Расположены в сердце исторического района Смихов на улице Штефаникова. Наша клиника — sanctuary трансформации для тех, кто требует исключительных результатов.",
+      about_cta: "Посетите наш пражский ателье →",
+      stat1: "Лет мастерства", stat2: "Трансформаций", stat3: "Экспертов-специалистов", stat4: "Возврат клиентов",
+      spec_eyebrow: "Мастера",
+      spec_title: "Наши главные специалисты",
+      spec_desc: "Каждый специалист имеет международные сертификаты и привносит уникальную художественную перспективу в каждое взаимодействие с клиентом.",
+      spec1_role: "Главный колорист & архитектор волос",
+      spec1_bio: "С 14-летним опытом трансформаций в Праге, Милане и Париже, Елена — архитектор цвета в AURUM BEAUTY. Сертифицирована по advanced Balayage в L'Oréal Paris Academy.",
+      spec2_role: "Старший косметолог & терапевт кожи",
+      spec2_bio: "Выпускница клинической косметологии Карлова университета. Специализируется на продвинутой науке о коже с более чем 2 100 трансформациями.",
+      spec3_role: "Директор архитектуры ногтей",
+      spec3_bio: "Родилась в Киеве, обучалась в Токио, теперь определяет эстетику ногтей в Праге. Её 3D ногтевые скульптуры представлены в Czech Vogue.",
+      spec4_role: "Мастер-художник бровей & ресниц",
+      spec4_bio: "Обучена в PhiBrows International Academy и NovaLash USA. Использует геометрию золотого сечения для создания бровей математической гармонии.",
+      spec5_role: "Директор мужского груминга & стиля",
+      spec5_bio: "Из барбершопов лондонского Мэйфэра до пражских недель моды, Томаш определяет новый стандарт люксового мужского груминга.",
+      spec6_role: "Специалист по ритуалам тела & велнесу",
+      spec6_bio: "Сертифицирована в Kobido-массаже лица и Endermologie. Лусия объединяет терапевтическое с люксовым через золотые ритуалы для тела.",
+      booking_eyebrow: "Зарезервируйте трансформацию",
+      booking_title: "Забронируйте опыт Aurum",
+      booking_desc: "Бесплатная консультация при первом бронировании. Ограниченная доступность.",
+      booking_cta: "Записаться на приём →",
+      loc_eyebrow: "Найдите нас",
+      loc_title: "Наш пражский ателье",
+      loc_address_title: "Štefánikova 249/28<br/>Praha 5 — Smíchov",
+      loc_addr: "Адрес",
+      loc_hours: "Часы работы",
+      loc_hours_val: "Пн–Пт: 09:00 – 20:00<br/>Суббота: 09:00 – 18:00<br/>Воскресенье: По записи",
+      loc_phone: "Телефон",
+      loc_email: "Эл. почта",
+      loc_transport: "Транспорт",
+      loc_transport_val: "Метро B: Анděl (4 мин пешком)<br/>Трам 4, 7, 9, 10: Štefánikovo náměstí<br/>Парковка: Palác Anděl",
+      footer_desc: "Štefánikova 249/28, Praha 5 — Смихов. Sanctuary роскошной красоты, где каждая процедура — архитектурный акт точности и мастерства.",
+      footer_services: "Услуги", footer_clinic: "Клиника", footer_legal: "Правовая информация",
+      f_hair: "Волосы & цвет", f_nail: "Архитектура ногтей", f_cosm: "Косметология",
+      f_brow: "Брови & ресницы", f_body: "Ритуалы тела", f_pkg: "Пакеты",
+      f_about: "Наша философия", f_team: "Наша команда", f_loc: "Расположение",
+      f_career: "Карьера", f_press: "Пресса",
+      f_privacy: "Политика конфиденциальности", f_terms: "Условия обслуживания", f_gdpr: "GDPR", f_cookies: "Политика куков"
+    }
   };
-}
 
-for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(createParticle(i));
+  let currentLang = 'en';
 
-let particleMode = 'ambient'; // 'ambient' | 'diagonal' | 'reassemble'
-let diagT = 0; // global diagonal progress 0→1
-
-window.addEventListener('resize', () => {
-  particleCanvas.width  = window.innerWidth;
-  particleCanvas.height = window.innerHeight;
-});
-
-function drawParticles(dt) {
-  ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
-
-  if (particleMode === 'ambient') {
-    // gentle orbiting ambient glow dots
-    particles.forEach(p => {
-      p.angle += p.orbitSpeed;
-      p.x = window.innerWidth  / 2 + Math.cos(p.angle) * p.orbitR;
-      p.y = window.innerHeight / 2 + Math.sin(p.angle) * p.orbitR;
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,182,193,${p.opacity * 0.4})`;
-      ctx.fill();
+  function setLang(lang) {
+    currentLang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (i18n[lang] && i18n[lang][key]) {
+        el.innerHTML = i18n[lang][key];
+      }
     });
-    return;
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent.trim().toLowerCase() === lang);
+    });
+    document.documentElement.lang = lang;
   }
 
-  if (particleMode === 'diagonal') {
-    // diagonal neon-pink lines shooting up-right at 45 degrees
-    diagT = Math.min(diagT + dt * 0.35, 1);
+  // ============================================================
+  // THREE.JS WEBGL — GOLD KNOT SETUP
+  // ============================================================
+  (function initWebGL() {
+    const container = document.getElementById('canvas-container');
 
-    // Draw diagonal grid lines as faint guides
-    const lineCount = 28;
-    for (let i = 0; i < lineCount; i++) {
-      const offset = (i / lineCount) * (window.innerWidth + window.innerHeight);
-      const startX = offset - window.innerHeight;
-      const startY = window.innerHeight;
-      const endX   = offset;
-      const endY   = 0;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    renderer.shadowMap.enabled = false;
+    container.appendChild(renderer.domElement);
 
-      const prog = Math.max(0, Math.min(1, (diagT - i / lineCount * 0.5) / 0.6));
-      const curEndX = startX + (endX - startX) * prog;
-      const curEndY = startY + (endY - startY) * prog;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0, 4.6);
 
-      ctx.beginPath();
-      ctx.moveTo(startX, startY);
-      ctx.lineTo(curEndX, curEndY);
+    // Gold Torus Knot
+    const geometry = new THREE.TorusKnotGeometry(1.2, 0.32, 180, 24, 2, 3);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffd700,
+      metalness: 1.0,
+      roughness: 0.03
+    });
+    const knotMesh = new THREE.Mesh(geometry, material);
+    knotMesh.position.set(0, 0, 0);
+    scene.add(knotMesh);
 
-      const gradient = ctx.createLinearGradient(startX, startY, curEndX, curEndY);
-      gradient.addColorStop(0, 'rgba(255,182,193,0)');
-      gradient.addColorStop(0.5, `rgba(255,182,193,${0.12 * prog})`);
-      gradient.addColorStop(1, `rgba(255,182,193,${0.28 * prog})`);
-      ctx.strokeStyle = gradient;
-      ctx.lineWidth = 0.7 + Math.random() * 0.5;
-      ctx.stroke();
+    // Compensated Studio Lighting
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 5.5);
+    dirLight1.position.set(6, 6, 6);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0xffaa00, 3.5);
+    dirLight2.position.set(-6, -2, -4);
+    scene.add(dirLight2);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
+
+    // Extra fill light from front
+    const fillLight = new THREE.DirectionalLight(0xfff0e0, 2.0);
+    fillLight.position.set(0, 0, 8);
+    scene.add(fillLight);
+
+    // Mouse tracking
+    let mouseX = 0, mouseY = 0;
+    let targetRotX = 0, targetRotY = 0;
+    let currentRotX = 0, currentRotY = 0;
+
+    document.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2.0;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2.0;
+    });
+
+    // Scroll-based camera Z
+    let cameraTargetZ = 4.6;
+    let isInServices = false;
+    let wireframeActive = false;
+
+    window.addEventListener('scroll', () => {
+      const scrollY = window.scrollY;
+      const heroHeight = document.getElementById('hero').offsetHeight;
+      const servicesEl = document.getElementById('services');
+      const servicesTop = servicesEl ? servicesEl.offsetTop : heroHeight;
+      const servicesBottom = servicesTop + servicesEl.offsetHeight;
+      const specialistsEl = document.getElementById('specialists');
+      const specialistsTop = specialistsEl ? specialistsEl.offsetTop : servicesBottom;
+
+      if (scrollY < heroHeight * 0.3) {
+        cameraTargetZ = 4.6;
+        if (wireframeActive) {
+          material.wireframe = false;
+          wireframeActive = false;
+        }
+      } else if (scrollY < servicesTop) {
+        const t = (scrollY - heroHeight * 0.3) / (servicesTop - heroHeight * 0.3);
+        cameraTargetZ = 4.6 - t * 2.2;
+        if (wireframeActive) {
+          material.wireframe = false;
+          wireframeActive = false;
+        }
+      } else if (scrollY >= servicesTop && scrollY < specialistsTop) {
+        const t = (scrollY - servicesTop) / (specialistsTop - servicesTop);
+        if (t > 0.08 && !wireframeActive) {
+          material.wireframe = true;
+          wireframeActive = true;
+        }
+        if (t < 0.05 && wireframeActive) {
+          material.wireframe = false;
+          wireframeActive = false;
+        }
+        if (t > 0.85) {
+          const reassemble = (t - 0.85) / 0.15;
+          if (reassemble > 0.5 && wireframeActive) {
+            material.wireframe = false;
+            wireframeActive = false;
+          }
+          cameraTargetZ = 2.4 + reassemble * 2.2;
+        } else {
+          cameraTargetZ = 2.4;
+        }
+      } else {
+        cameraTargetZ = 4.6;
+        if (wireframeActive) {
+          material.wireframe = false;
+          wireframeActive = false;
+        }
+      }
+    });
+
+    let currentCameraZ = 4.6;
+
+    // Animate
+    let time = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      time += 0.008;
+
+      targetRotY = mouseX * 0.6;
+      targetRotX = mouseY * -0.3;
+      currentRotX = THREE.MathUtils.lerp(currentRotX, targetRotX, 0.05);
+      currentRotY = THREE.MathUtils.lerp(currentRotY, targetRotY, 0.05);
+
+      knotMesh.rotation.x = currentRotX + time * 0.18;
+      knotMesh.rotation.y = currentRotY + time * 0.22;
+      knotMesh.rotation.z = time * 0.08;
+
+      currentCameraZ = THREE.MathUtils.lerp(currentCameraZ, cameraTargetZ, 0.03);
+      camera.position.z = currentCameraZ;
+
+      // Pulsing light intensity
+      dirLight1.intensity = 5.5 + Math.sin(time * 2.1) * 0.8;
+      dirLight2.intensity = 3.5 + Math.sin(time * 1.7 + 1.0) * 0.5;
+
+      renderer.render(scene, camera);
     }
 
-    // Particle dots streaming diagonally
-    particles.forEach((p, idx) => {
-      const localT = Math.max(0, (diagT - p.diagDelay * 0.4) / 0.8);
-      if (localT <= 0) return;
+    animate();
 
-      // Calculate diagonal stream — going up and right
-      const streamOffset = (idx / PARTICLE_COUNT) * (window.innerWidth * 1.5);
-      const startX = -window.innerWidth * 0.2 + streamOffset % (window.innerWidth * 1.2);
-      const startY = window.innerHeight * 1.1;
-      const endX   = startX + window.innerWidth * 1.3;
-      const endY   = startY - window.innerHeight * 1.3;
-
-      p.x = startX + (endX - startX) * localT;
-      p.y = startY + (endY - startY) * localT;
-
-      const tail = 22;
-      const tx = p.x - (endX - startX) * Math.min(localT, 0.04);
-      const ty = p.y - (endY - startY) * Math.min(localT, 0.04);
-
-      ctx.beginPath();
-      ctx.moveTo(tx, ty);
-      ctx.lineTo(p.x, p.y);
-
-      const g2 = ctx.createLinearGradient(tx, ty, p.x, p.y);
-      g2.addColorStop(0, 'rgba(255,182,193,0)');
-      g2.addColorStop(1, `rgba(255,182,193,${Math.min(1, localT * 2) * p.opacity})`);
-      ctx.strokeStyle = g2;
-      ctx.lineWidth = p.size * 1.5;
-      ctx.stroke();
-
-      // dot at head
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * 1.2, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,182,193,${Math.min(1, localT * 2) * p.opacity * 1.5})`;
-      ctx.fill();
-    });
-    return;
-  }
-
-  if (particleMode === 'reassemble') {
-    diagT = Math.max(diagT - dt * 0.6, 0);
-
-    particles.forEach((p, idx) => {
-      // lerp back to orbital position
-      p.angle += p.orbitSpeed;
-      const targetX = window.innerWidth  / 2 + Math.cos(p.angle) * p.orbitR;
-      const targetY = window.innerHeight / 2 + Math.sin(p.angle) * p.orbitR;
-      p.x += (targetX - p.x) * 0.04;
-      p.y += (targetY - p.y) * 0.04;
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,182,193,${p.opacity * 0.4})`;
-      ctx.fill();
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    if (diagT <= 0) particleMode = 'ambient';
-  }
-}
+    // Expose for GSAP
+    window._aurumKnot = { mesh: knotMesh, material, camera };
+  })();
 
+  // ============================================================
+  // PARTICLE SYSTEM — 2D CANVAS PARTICLES
+  // ============================================================
+  (function initParticles() {
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
 
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 4 — Data Pulse Label Animations
-   ═══════════════════════════════════════════════════════════════ */
-const pulses = [
-  document.getElementById('pulse-1'),
-  document.getElementById('pulse-2'),
-  document.getElementById('pulse-3'),
-  document.getElementById('pulse-4'),
-  document.getElementById('pulse-5'),
-  document.getElementById('pulse-6'),
-];
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
 
-function animatePulse(el, startX, startY, index) {
-  const duration = 2.2 + Math.random() * 1.5;
-  const travelX  = window.innerWidth  * 0.7;
-  const travelY  = -window.innerHeight * 0.7;
+    const PARTICLE_COUNT = 2600;
+    const particles = [];
 
-  gsap.set(el, { x: startX, y: startY, opacity: 0 });
-  gsap.to(el, {
-    x: startX + travelX,
-    y: startY + travelY,
-    opacity: 0,
-    duration: duration,
-    delay: index * 0.28,
-    keyframes: [
-      { opacity: 0, duration: 0 },
-      { opacity: 0.9, duration: duration * 0.2 },
-      { opacity: 0.9, duration: duration * 0.5 },
-      { opacity: 0, duration: duration * 0.3 },
-    ],
-    ease: 'power1.inOut',
-    onComplete: () => {
-      if (particleMode === 'diagonal') {
-        const nx = Math.random() * window.innerWidth * 0.5;
-        const ny = window.innerHeight * 0.6 + Math.random() * window.innerHeight * 0.3;
-        animatePulse(el, nx, ny, 0);
+    // Particle state
+    let diagonalMode = false;
+    let diagonalProgress = 0; // 0 = ambient, 1 = full diagonal
+
+    function randomBetween(a, b) {
+      return a + Math.random() * (b - a);
+    }
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push({
+        x: randomBetween(0, canvas.width),
+        y: randomBetween(0, canvas.height),
+        baseX: randomBetween(0, canvas.width),
+        baseY: randomBetween(0, canvas.height),
+        vx: randomBetween(-0.18, 0.18),
+        vy: randomBetween(-0.18, 0.18),
+        size: randomBetween(0.8, 2.2),
+        alpha: randomBetween(0.1, 0.55),
+        color: Math.random() > 0.5 ? '#ffd700' : (Math.random() > 0.5 ? '#ffaa00' : '#ffe566'),
+        speed: randomBetween(0.5, 2.8),
+        phase: randomBetween(0, Math.PI * 2),
+        // For diagonal mode
+        diagX: randomBetween(0, canvas.width),
+        diagY: randomBetween(0, canvas.height),
+        diagOffsetX: randomBetween(-40, 40),
+        diagOffsetY: randomBetween(-40, 40),
+        lineLength: randomBetween(20, 90)
+      });
+    }
+
+    // Track scroll for diagonal mode
+    window.addEventListener('scroll', updateDiagonalMode);
+
+    function updateDiagonalMode() {
+      const scrollY = window.scrollY;
+      const servicesEl = document.getElementById('services');
+      const specialistsEl = document.getElementById('specialists');
+      if (!servicesEl || !specialistsEl) return;
+
+      const servicesTop = servicesEl.offsetTop;
+      const specialistsTop = specialistsEl.offsetTop;
+
+      if (scrollY >= servicesTop && scrollY < specialistsTop) {
+        const t = (scrollY - servicesTop) / (specialistsTop - servicesTop);
+        diagonalProgress = Math.min(1, Math.max(0, (t - 0.05) / 0.35));
+        // Re-assemble near end
+        if (t > 0.8) {
+          diagonalProgress = Math.max(0, 1.0 - (t - 0.8) / 0.2);
+        }
+      } else {
+        diagonalProgress = 0;
       }
     }
-  });
-}
 
-let pulsesActive = false;
+    let frameCount = 0;
 
-function startPulses() {
-  if (pulsesActive) return;
-  pulsesActive = true;
-  pulses.forEach((el, i) => {
-    const startX = Math.random() * window.innerWidth * 0.4;
-    const startY = window.innerHeight * 0.5 + Math.random() * window.innerHeight * 0.3;
-    animatePulse(el, startX, startY, i);
-  });
-}
+    function drawParticles() {
+      requestAnimationFrame(drawParticles);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-function stopPulses() {
-  pulsesActive = false;
-  pulses.forEach(el => gsap.killTweensOf(el));
-  gsap.to(pulses, { opacity: 0, duration: 0.6 });
-}
+      frameCount++;
 
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
 
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 5 — Three.js Render Loop
-   ═══════════════════════════════════════════════════════════════ */
-const clock = new THREE.Clock();
+        if (diagonalProgress < 0.01) {
+          // Ambient drift mode
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = canvas.width;
+          if (p.x > canvas.width) p.x = 0;
+          if (p.y < 0) p.y = canvas.height;
+          if (p.y > canvas.height) p.y = 0;
 
-function renderLoop() {
-  requestAnimationFrame(renderLoop);
-  const dt = clock.getDelta();
-  const elapsed = clock.getElapsedTime();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.alpha * 0.5;
+          ctx.fill();
+          ctx.globalAlpha = 1;
 
-  // Mouse dampening
-  mouseCurrent.x = THREE.MathUtils.lerp(mouseCurrent.x, mouseTarget.x, 0.05);
-  mouseCurrent.y = THREE.MathUtils.lerp(mouseCurrent.y, mouseTarget.y, 0.05);
+        } else {
+          // Diagonal matrix mode
+          // Each particle follows a diagonal line (45deg: up + right)
+          const diagTime = (frameCount * p.speed * 0.01 + p.phase) % 1.0;
+          const spread = canvas.width + canvas.height;
 
-  // Mesh rotation — base slow rotation + mouse influence
-  mesh.rotation.x += 0.0025 + mouseCurrent.y * 0.008;
-  mesh.rotation.y += 0.004  + mouseCurrent.x * 0.008;
+          // Spawn positions distributed along the left edge and bottom edge
+          let startX, startY;
+          if (i % 2 === 0) {
+            startX = (i / PARTICLE_COUNT) * canvas.width * 1.5 - canvas.width * 0.25;
+            startY = canvas.height + 50;
+          } else {
+            startX = -50;
+            startY = (i / PARTICLE_COUNT) * canvas.height * 1.5 - canvas.height * 0.25;
+          }
 
-  // Light pulsing for pearl shimmer
-  dirLight1.intensity = 5.0 + Math.sin(elapsed * 0.8) * 0.6;
-  dirLight2.intensity = 3.5 + Math.cos(elapsed * 1.1) * 0.4;
+          const tPos = diagTime;
+          const px = startX + tPos * spread * 0.9 + p.diagOffsetX;
+          const py = startY - tPos * spread * 0.9 + p.diagOffsetY;
 
-  // Particle canvas
-  drawParticles(dt);
+          const blendX = p.x + (px - p.x) * diagonalProgress;
+          const blendY = p.y + (py - p.y) * diagonalProgress;
 
-  renderer.render(scene, camera);
-}
+          // Draw as diagonal line segment (glowing)
+          const lineEndX = blendX + p.lineLength * diagonalProgress;
+          const lineEndY = blendY - p.lineLength * diagonalProgress;
 
-renderLoop();
+          const grad = ctx.createLinearGradient(blendX, blendY, lineEndX, lineEndY);
+          grad.addColorStop(0, 'rgba(255,215,0,0)');
+          grad.addColorStop(0.4, p.color);
+          grad.addColorStop(1, 'rgba(255,215,0,0)');
 
+          ctx.beginPath();
+          ctx.moveTo(blendX, blendY);
+          ctx.lineTo(lineEndX, lineEndY);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = p.size * 0.7;
+          ctx.globalAlpha = p.alpha * diagonalProgress + 0.1;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
 
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 6 — GSAP Scroll Animations
-   ═══════════════════════════════════════════════════════════════ */
-gsap.registerPlugin(ScrollTrigger);
-
-// ─ Navbar scroll state
-ScrollTrigger.create({
-  start: 'top -80px',
-  onUpdate: (self) => {
-    document.getElementById('navbar').classList.toggle('scrolled', self.scroll() > 80);
-  }
-});
-
-// ─ Hero cinematic zoom on scroll start
-ScrollTrigger.create({
-  trigger: '#hero',
-  start: 'top top',
-  end: 'bottom top',
-  scrub: 1.5,
-  onUpdate: (self) => {
-    const p = self.progress;
-    // Camera slowly zooms INTO the mesh (from 4.8 down to 1.8)
-    camera.position.z = THREE.MathUtils.lerp(4.8, 1.8, p);
-    // Mesh gently scales up as camera approaches
-    mesh.scale.setScalar(1 + p * 0.18);
-    // Fade out hero text
-    gsap.set('#hero-title',   { opacity: Math.max(0, 1 - p * 2.5) });
-    gsap.set('#hero-sub',     { opacity: Math.max(0, 1 - p * 2.8) });
-    gsap.set('#hero-address', { opacity: Math.max(0, 1 - p * 2.8) });
-    gsap.set('#hero-eyebrow', { opacity: Math.max(0, 1 - p * 2.2) });
-  }
-});
-
-// ─ Services section — wireframe + diagonal particles
-ScrollTrigger.create({
-  trigger: '#services',
-  start: 'top 65%',
-  end: 'bottom 20%',
-  onEnter: () => {
-    // Switch mesh to wireframe matrix
-    gsap.to(material.color, { r: 1.0, g: 0.71, b: 0.75, duration: 1.2 });
-    gsap.delayedCall(0.3, () => { material.wireframe = true; });
-
-    // Activate particle diagonal mode
-    particleCanvas.style.opacity = '1';
-    diagT = 0;
-    particleMode = 'diagonal';
-
-    // Start data pulses
-    startPulses();
-  },
-  onLeave: () => {
-    // Reassemble
-    particleMode = 'reassemble';
-    stopPulses();
-    gsap.delayedCall(0.5, () => {
-      material.wireframe = false;
-      gsap.to(material.color, { r: 1.0, g: 0.894, b: 0.882, duration: 1.4 });
-    });
-    // Camera returns
-    gsap.to(camera.position, { z: 4.8, duration: 2.2, ease: 'power2.out' });
-    gsap.to(mesh.scale, { x: 1, y: 1, z: 1, duration: 1.8, ease: 'power2.out' });
-    gsap.delayedCall(1.5, () => { particleCanvas.style.opacity = '0'; });
-  },
-  onEnterBack: () => {
-    particleCanvas.style.opacity = '1';
-    material.wireframe = true;
-    diagT = 0;
-    particleMode = 'diagonal';
-    startPulses();
-  },
-  onLeaveBack: () => {
-    material.wireframe = false;
-    particleMode = 'ambient';
-    stopPulses();
-    gsap.to(material.color, { r: 1.0, g: 0.894, b: 0.882, duration: 1.2 });
-    gsap.delayedCall(0.8, () => { particleCanvas.style.opacity = '0'; });
-  }
-});
-
-// ─ Bento diagonal slide
-ScrollTrigger.create({
-  trigger: '#bento-container',
-  start: 'top 40%',
-  end: 'bottom top',
-  pin: false,
-  scrub: 1.2,
-  onUpdate: (self) => {
-    const p = self.progress;
-    const x = p * window.innerWidth * 1.3;
-    const y = -p * window.innerHeight * 1.3;
-    gsap.set('#bento-container', { x, y });
-  },
-  onLeaveBack: () => {
-    gsap.set('#bento-container', { x: 0, y: 0 });
-  }
-});
-
-// ─ General reveal animations
-gsap.utils.toArray('.reveal').forEach(el => {
-  gsap.fromTo(el,
-    { opacity: 0, y: 35 },
-    {
-      opacity: 1, y: 0,
-      duration: 1.1,
-      ease: 'power2.out',
-      scrollTrigger: {
-        trigger: el,
-        start: 'top 84%',
-        toggleActions: 'play none none reverse'
+          // Update actual position for smooth blend
+          p.x = blendX;
+          p.y = blendY;
+        }
       }
     }
-  );
-});
 
-// ─ Specialists section — mesh back to center
-ScrollTrigger.create({
-  trigger: '#specialists',
-  start: 'top 60%',
-  onEnter: () => {
-    gsap.to(camera.position, { z: 4.8, duration: 2.0, ease: 'power3.out' });
-    gsap.to(mesh.scale, { x: 1, y: 1, z: 1, duration: 1.6, ease: 'power3.out' });
-    material.wireframe = false;
-    particleMode = 'ambient';
-    particleCanvas.style.opacity = '0';
-  }
-});
+    drawParticles();
 
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  })();
 
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 7 — Bento Card 3D Tilt
-   ═══════════════════════════════════════════════════════════════ */
-document.querySelectorAll('[data-tilt]').forEach(card => {
-  card.addEventListener('mousemove', (e) => {
-    const rect = card.getBoundingClientRect();
-    const cx = rect.left + rect.width  / 2;
-    const cy = rect.top  + rect.height / 2;
-    const dx = (e.clientX - cx) / (rect.width  / 2);
-    const dy = (e.clientY - cy) / (rect.height / 2);
-    card.style.transform = `perspective(800px) rotateX(${-dy * 6}deg) rotateY(${dx * 6}deg) scale(1.02)`;
+  // ============================================================
+  // DATA PULSE LABELS — DIAGONAL ANIMATION
+  // ============================================================
+  (function initDataPulses() {
+    const pulses = [
+      { el: document.getElementById('pulse-1'), delay: 0 },
+      { el: document.getElementById('pulse-2'), delay: 0.8 },
+      { el: document.getElementById('pulse-3'), delay: 1.6 },
+      { el: document.getElementById('pulse-4'), delay: 2.4 },
+      { el: document.getElementById('pulse-5'), delay: 3.2 }
+    ];
+
+    let pulseActive = false;
+    let animationFrames = [];
+
+    window.addEventListener('scroll', () => {
+      const scrollY = window.scrollY;
+      const servicesEl = document.getElementById('services');
+      const specialistsEl = document.getElementById('specialists');
+      if (!servicesEl || !specialistsEl) return;
+
+      const servicesTop = servicesEl.offsetTop;
+      const specialistsTop = specialistsEl.offsetTop;
+      const inServices = scrollY >= servicesTop && scrollY < specialistsTop * 0.85;
+
+      if (inServices && !pulseActive) {
+        pulseActive = true;
+        startPulseAnimation();
+      } else if (!inServices && pulseActive) {
+        pulseActive = false;
+        stopPulseAnimation();
+      }
+    });
+
+    function stopPulseAnimation() {
+      pulses.forEach(p => {
+        p.el.style.opacity = '0';
+      });
+    }
+
+    function startPulseAnimation() {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+
+      function animatePulse(pulse, offset) {
+        if (!pulseActive) {
+          pulse.el.style.opacity = '0';
+          return;
+        }
+
+        const startX = Math.random() * W * 0.4;
+        const startY = H * 0.7 + Math.random() * H * 0.3;
+        const duration = 2200 + Math.random() * 1200;
+        const start = performance.now();
+
+        pulse.el.style.left = startX + 'px';
+        pulse.el.style.top = startY + 'px';
+        pulse.el.style.opacity = '0';
+
+        function tick(now) {
+          if (!pulseActive) {
+            pulse.el.style.opacity = '0';
+            return;
+          }
+          const elapsed = now - start;
+          const t = Math.min(1, elapsed / duration);
+
+          const eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+          const travel = W * 0.7;
+
+          pulse.el.style.left = (startX + eased * travel) + 'px';
+          pulse.el.style.top = (startY - eased * travel * 0.85) + 'px';
+
+          let alpha = 0;
+          if (t < 0.15) alpha = t / 0.15;
+          else if (t > 0.75) alpha = (1 - t) / 0.25;
+          else alpha = 1;
+
+          pulse.el.style.opacity = (alpha * 0.9).toString();
+
+          if (t < 1) {
+            requestAnimationFrame(tick);
+          } else {
+            pulse.el.style.opacity = '0';
+            if (pulseActive) {
+              setTimeout(() => animatePulse(pulse, offset), 300 + Math.random() * 600);
+            }
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      pulses.forEach((p, i) => {
+        setTimeout(() => {
+          if (pulseActive) animatePulse(p, i);
+        }, p.delay * 1000);
+      });
+    }
+  })();
+
+  // ============================================================
+  // GSAP SCROLLTRIGGER — BENTO DIAGONAL FLOW
+  // ============================================================
+  (function initGSAP() {
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Bento diagonal exit
+    const bentoWrapper = document.getElementById('bento-wrapper');
+    if (bentoWrapper) {
+      ScrollTrigger.create({
+        trigger: '#services',
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 1.5,
+        onUpdate: (self) => {
+          const progress = self.progress;
+          if (progress > 0.1 && progress < 0.88) {
+            const t = (progress - 0.1) / 0.78;
+            const easedT = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+            const maxTravel = Math.min(window.innerWidth * 0.55, 600);
+            const xMove = easedT * maxTravel;
+            const yMove = -easedT * maxTravel * 0.7;
+            gsap.set(bentoWrapper, { x: xMove, y: yMove, opacity: 1 - easedT * 0.3 });
+          } else if (progress >= 0.88) {
+            const reassemble = (progress - 0.88) / 0.12;
+            const maxTravel = Math.min(window.innerWidth * 0.55, 600);
+            const xMove = (1 - reassemble) * maxTravel;
+            const yMove = -(1 - reassemble) * maxTravel * 0.7;
+            gsap.set(bentoWrapper, { x: xMove, y: yMove, opacity: 0.7 + reassemble * 0.3 });
+          } else {
+            gsap.set(bentoWrapper, { x: 0, y: 0, opacity: 1 });
+          }
+        }
+      });
+    }
+
+    // Services header reveal
+    gsap.from('.services-header', {
+      scrollTrigger: { trigger: '#services', start: 'top 80%' },
+      y: 50, opacity: 0, duration: 1.2, ease: 'power3.out'
+    });
+
+    // Individual bento card reveals
+    document.querySelectorAll('.bento-card').forEach((card, i) => {
+      gsap.from(card, {
+        scrollTrigger: { trigger: card, start: 'top 90%' },
+        y: 60, opacity: 0, duration: 1.0, delay: i * 0.08, ease: 'power3.out'
+      });
+    });
+
+    // Specialist cards reveal
+    document.querySelectorAll('.specialist-card').forEach((card, i) => {
+      gsap.from(card, {
+        scrollTrigger: { trigger: card, start: 'top 88%' },
+        y: 40, opacity: 0, duration: 0.9, delay: i * 0.12, ease: 'power2.out'
+      });
+    });
+
+    // Stats reveal
+    document.querySelectorAll('.stat-item').forEach((item, i) => {
+      gsap.from(item, {
+        scrollTrigger: { trigger: item, start: 'top 85%' },
+        y: 30, opacity: 0, duration: 0.8, delay: i * 0.1, ease: 'power2.out'
+      });
+    });
+
+    // Location detail reveal
+    document.querySelectorAll('.location-detail').forEach((item, i) => {
+      gsap.from(item, {
+        scrollTrigger: { trigger: item, start: 'top 88%' },
+        x: -30, opacity: 0, duration: 0.7, delay: i * 0.1, ease: 'power2.out'
+      });
+    });
+  })();
+
+  // ============================================================
+  // BENTO CARD TILT EFFECT
+  // ============================================================
+  (function initTilt() {
+    const cards = document.querySelectorAll('[data-tilt]');
+
+    cards.forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = (e.clientX - cx) / (rect.width / 2);
+        const dy = (e.clientY - cy) / (rect.height / 2);
+        const rotX = dy * -8;
+        const rotY = dx * 8;
+        card.style.transform = `perspective(800px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateZ(10px)`;
+        card.style.transition = 'transform 0.1s ease';
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) translateZ(0px)';
+        card.style.transition = 'transform 0.6s ease';
+      });
+    });
+  })();
+
+  // ============================================================
+  // INTERSECTION OBSERVER — REVEAL-UP ELEMENTS
+  // ============================================================
+  (function initReveal() {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+
+    document.querySelectorAll('.reveal-up').forEach(el => {
+      observer.observe(el);
+    });
+  })();
+
+  // ============================================================
+  // NAVBAR SCROLL BEHAVIOUR
+  // ============================================================
+  (function initNavbar() {
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 60) {
+        navbar.style.background = 'rgba(8,8,8,0.92)';
+        navbar.style.borderBottomColor = 'rgba(255,215,0,0.2)';
+      } else {
+        navbar.style.background = 'rgba(8,8,8,0.6)';
+        navbar.style.borderBottomColor = 'rgba(255,215,0,0.15)';
+      }
+    });
+  })();
+
+  // ============================================================
+  // MATRIX CANVAS OVERLAY (diagonal grid lines during services)
+  // ============================================================
+  (function initMatrixOverlay() {
+    const canvas = document.getElementById('matrix-overlay');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let matrixProgress = 0;
+
+    window.addEventListener('scroll', () => {
+      const scrollY = window.scrollY;
+      const servicesEl = document.getElementById('services');
+      const specialistsEl = document.getElementById('specialists');
+      if (!servicesEl || !specialistsEl) return;
+      const servicesTop = servicesEl.offsetTop;
+      const specialistsTop = specialistsEl.offsetTop;
+
+      if (scrollY >= servicesTop && scrollY < specialistsTop) {
+        const t = (scrollY - servicesTop) / (specialistsTop - servicesTop);
+        if (t > 0.8) {
+          matrixProgress = Math.max(0, 1 - (t - 0.8) / 0.2);
+        } else {
+          matrixProgress = Math.min(1, Math.max(0, (t - 0.05) / 0.3));
+        }
+      } else {
+        matrixProgress = 0;
+      }
+    });
+
+    let mt = 0;
+
+    function drawMatrix() {
+      requestAnimationFrame(drawMatrix);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (matrixProgress < 0.02) return;
+
+      const alpha = matrixProgress * 0.18;
+      const W = canvas.width;
+      const H = canvas.height;
+      const spacing = 80;
+      const count = Math.ceil((W + H) / spacing);
+
+      ctx.lineWidth = 0.5;
+      mt += 0.4;
+
+      for (let i = -count; i < count * 2; i++) {
+        const offset = i * spacing + (mt % spacing);
+        ctx.beginPath();
+        ctx.moveTo(offset - H, H);
+        ctx.lineTo(offset + H, -H);
+        ctx.strokeStyle = `rgba(255,215,0,${alpha})`;
+        ctx.stroke();
+      }
+    }
+
+    drawMatrix();
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+  })();
+
+  // ============================================================
+  // SMOOTH ANCHOR SCROLL
+  // ============================================================
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      const target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   });
-  card.addEventListener('mouseleave', () => {
-    card.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) scale(1)';
-    card.style.transition = 'transform 0.55s cubic-bezier(.23,1,.32,1)';
-  });
-  card.addEventListener('mouseenter', () => {
-    card.style.transition = 'transform 0.1s ease';
-  });
-});
 
-
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 8 — Hero Intro Animation
-   ═══════════════════════════════════════════════════════════════ */
-const introOverlay = document.getElementById('intro-overlay');
-const introText    = document.getElementById('intro-text');
-
-const tl = gsap.timeline();
-
-tl.from(introText, { opacity: 0, y: 20, duration: 1.0, ease: 'power2.out', delay: 0.3 })
-  .to(introText,   { opacity: 0, y: -20, duration: 0.8, ease: 'power2.in', delay: 0.8 })
-  .to(introOverlay, {
-    opacity: 0,
-    duration: 0.7,
-    ease: 'power2.inOut',
-    onComplete: () => { introOverlay.style.display = 'none'; }
-  })
-  .to('#hero-title',   { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }, '-=0.2')
-  .to('#hero-sub',     { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' }, '-=0.8')
-  .to('#hero-address', { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' }, '-=0.7');
-
-
-/* ═══════════════════════════════════════════════════════════════
-   SECTION 9 — Specialist card hover grayscale-to-color
-   ═══════════════════════════════════════════════════════════════ */
-// Already handled by CSS filter transitions on .specialist-card:hover .specialist-avatar
-
-</script>
+  </script>
 </body>
 </html>
+
